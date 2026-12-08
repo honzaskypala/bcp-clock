@@ -59,7 +59,8 @@ PlatformIO's LDF picks up each folder in `lib/` as a library; headers are includ
 | `src/offlinemode.*` | Offline mode: `ManualTimer` (`lib/core/manualtimer`) controlled by the buttons, state in NVS |
 | `src/chessmode.*` | Chess clock: `ChessClock` (`lib/core/chessclock`), two players, state in NVS |
 | `src/devconsole.*` | Serial command console, dev build only |
-| `tools/` | Host-side dev helpers (`devmon.py`, `devcmd.sh`, `bcp_contract.py`, `build_release.sh`, `build_configs.sh`, `git-hooks/pre-commit`) |
+| `tools/` | Host-side dev helpers (`devmon.py`, `devcmd.sh`, `bcp_contract.py`, `build_release.sh`, `build_configs.sh`, `tc002_build_res.sh`, `git-hooks/pre-commit`) |
+| `tc002/` | TC002 stock-firmware code (not PlatformIO): `bootstrap/` = startup library for the `res` image (see `docs/tc002.md`) |
 | `configs/` | Build configurations (`tc001.ini` = release, `tc001-minimal.ini`, `tc001-offline.ini`): envs and feature switches |
 | `install/`, `.github/workflows/` | Browser installer page (ESP Web Tools) and the release workflow (see `docs/dev-build.md`) |
 | `test/native/`, `test/device/` | Unit tests on the host / on the TC001 |
