@@ -1,4 +1,4 @@
-// Arduino Print and Printable for the TC002 daemon: the subset used by ArduinoJson
+// Arduino Print and Printable for the TC002 daemon: the subset used by ArduinoJson and Adafruit_GFX
 // (c) 2025 Honza Skýpala
 // WTFPL license applies
 
@@ -6,6 +6,8 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
+#include "WString.h"
 
 class Print {
 public:
@@ -16,6 +18,10 @@ public:
         while (n < size && write(buffer[n])) n++;
         return n;
     }
+    size_t write(const char* s) { return s ? write(reinterpret_cast<const uint8_t*>(s), strlen(s)) : 0; }
+    size_t print(const char* s) { return write(s); }
+    size_t print(const String& s) { return write(reinterpret_cast<const uint8_t*>(s.c_str()), s.length()); }
+    size_t print(char c) { return write(static_cast<uint8_t>(c)); }
 };
 
 class Printable {

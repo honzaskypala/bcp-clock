@@ -37,10 +37,19 @@ FetchContent_Declare(mbedtls
     DOWNLOAD_EXTRACT_TIMESTAMP ON)
 FetchContent_MakeAvailable(mbedtls)
 
+# Adafruit GFX: only the core drawing class (same version as the TC001 firmware), without BusIO;
+# its own CMakeLists.txt is for ESP-IDF, so it is only downloaded (SOURCE_SUBDIR that does not exist)
+FetchContent_Declare(AdafruitGFX
+    URL https://github.com/adafruit/Adafruit-GFX-Library/archive/refs/tags/1.12.4.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP ON
+    SOURCE_SUBDIR no-cmake)
+FetchContent_MakeAvailable(AdafruitGFX)
+
 # ---- Arduino shim ----
 
 add_library(arduino STATIC arduino/WString.cpp)
 target_include_directories(arduino PUBLIC arduino)
+target_compile_definitions(arduino PUBLIC ARDUINO=100)  # Arduino 1.0+ API (Adafruit_GFX: size_t write())
 
 add_library(arduino_net STATIC arduino/WiFiClientSecure.cpp arduino/HTTPClient.cpp)
 target_link_libraries(arduino_net PUBLIC arduino PRIVATE mbedtls)
@@ -50,18 +59,32 @@ target_link_libraries(arduino_net PUBLIC arduino PRIVATE mbedtls)
 file(GLOB CORE_SOURCES ${REPO_ROOT}/lib/core/*.cpp)
 add_library(core STATIC ${CORE_SOURCES})
 target_include_directories(core PUBLIC ${REPO_ROOT}/lib/core)
-target_compile_definitions(core PUBLIC ARDUINOJSON_ENABLE_ARDUINO_STRING=1 ARDUINOJSON_ENABLE_ARDUINO_STREAM=1)
+target_compile_definitions(core PUBLIC ARDUINOJSON_ENABLE_ARDUINO_STRING=1 ARDUINOJSON_ENABLE_ARDUINO_STREAM=1
+    ARDUINOJSON_ENABLE_PROGMEM=0)
 target_link_libraries(core PUBLIC arduino ArduinoJson)
 
 add_library(bcp STATIC ${REPO_ROOT}/lib/bcp/bcpevent.cpp)
 target_include_directories(bcp PUBLIC ${REPO_ROOT}/lib/bcp)
 target_link_libraries(bcp PUBLIC core arduino_net)
 
+add_library(adafruit_gfx STATIC ${adafruitgfx_SOURCE_DIR}/Adafruit_GFX.cpp)
+target_include_directories(adafruit_gfx PUBLIC ${adafruitgfx_SOURCE_DIR})
+target_link_libraries(adafruit_gfx PUBLIC arduino)
+
+file(GLOB GFX_SOURCES ${REPO_ROOT}/lib/gfx/*.cpp)
+add_library(gfx STATIC ${GFX_SOURCES})
+target_include_directories(gfx PUBLIC ${REPO_ROOT}/lib/gfx)
+target_link_libraries(gfx PUBLIC adafruit_gfx)
+# No RTTI, as the ESP32 Arduino build: GFXanimation declares virtual methods without a definition, so its
+# typeinfo exists nowhere
+target_compile_options(gfx PUBLIC $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>)
+
 # ---- Daemon ----
 
-add_executable(bcpd daemon/main.cpp)
+add_executable(bcpd daemon/main.cpp daemon/frameoutput.cpp daemon/localhttp.cpp
+    daemon/screen.cpp)
 target_compile_definitions(bcpd PRIVATE BCP_VERSION="${BCP_VERSION}")
-target_link_libraries(bcpd PRIVATE bcp)
+target_link_libraries(bcpd PRIVATE bcp gfx)
 
 # ---- Unit tests (test/native), run on the host and on the TC002 ----
 

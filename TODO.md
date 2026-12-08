@@ -13,7 +13,9 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 - [ ] TC002: does a custom app join the automatic carousel or only via `switchDiyApp`? real frame rate of the display
 - [ ] Interfaces for settings storage and config web server (ESP32 implementations unchanged)
 - [ ] TLS certificate verification of the BCP API on both TC001 and TC002 (both call `setInsecure()` now)
-- [ ] `Hw` implementation for 52x16: render to a framebuffer, push it to the stock custom-app API (no SPI); layout for the larger display
+- [ ] `Hw` implementation for 52x16 on top of `Tc002Screen` (buttons, messages, status overlay) so `src/` modes run on the TC002
+- [ ] TC002: colours tuned for the TC002 panel (now the TC001 values); higher-resolution fonts
+- [ ] `lib/gfx`: `GFXanimation::step()`/`draw()` are declared but never defined (pure virtual intended?); links only with optimisation and without RTTI
 - [ ] Config page on its own port (e.g. 8080), settings file in `/data`; WiFi stays with the stock firmware
 - [ ] Autostart: back up mtd3, repack `res` with a bootstrap library that starts our daemon and then the stock `libzkgui.so`; test recovery; reinstall after official OTA updates
 
@@ -37,6 +39,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] [Feature] Daemon phase 3: 52×16 rendering with Adafruit_GFX and `lib/gfx` unchanged (`Tc002Screen`), layout agreed with the user (countdown 12 px high on top: mm:ss F4x6 2×, h:mm:ss F3x5 2× with a narrow colon, hh:mm:ss F4x6 1×2; round indicator on the two bottom rows, centred), frame output to the stock custom app (`db`) or AWTRIX NG (`bitmap`, untested) with auto-detection; `bcpd --run <clock> <event>` shows a live event on the TC002 (CPU ~0.2 %, RSS 832 KB); TC001 firmware byte-identical; docs/tc002.md "Display layout"
 - [x] [TC002] [Build] Daemon phase 2: `lib/bcp` compiles unchanged for Linux over a shim `HTTPClient`/`WiFiClientSecure` (mbedTLS 3.6 LTS, HTTP/1.0, 5 s timeouts) plus `Stream`/`Print`; no certificate verification, as on the TC001; `bcpd --fetch <id>` fetches a live event on the TC002 in ~1.4 s with 748 KB peak RSS (binary 634 KB); TC001 firmware byte-identical; docs/tc002.md "Daemon `bcpd`: build"
 - [x] [TC002] [Build] Daemon phase 1: CMake project `tc002/` (host build and static ARMv7 musl build with zig), Arduino shim (`String` on `std::string`, `millis()`) so `lib/core` compiles unchanged, `bcpd --version`; all 13 native test suites pass on the Mac and on the TC002; TC001 firmware byte-identical; docs/tc002.md "Daemon `bcpd`: build"
 - [x] [TC002] [Research] AWTRIX NG on the TC002 from its docs (nothing installed): replaces `res` with its own loader (exclusive with our bootstrap), own native program via `/data/awtrix-ng/state/autostart`, pushed apps with a full 52×16 `bitmap`, Berry scripts with HTTPS/settings/buttons; one native daemon with two output backends serves both paths; docs/tc002.md "AWTRIX NG path"

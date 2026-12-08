@@ -1,0 +1,169 @@
+// Content of the TC002 display (52x16): countdown, event name, round, messages; rendered into a frame
+// (c) 2025 Honza Skýpala
+// WTFPL license applies
+
+#include "screen.h"
+#include "frameoutput.h"
+#include "fonts.h"
+#include <f4x6.h>
+#include <stdio.h>
+
+// RGB565, the same colours as the TC001 (tuning for the TC002 display may follow)
+static const uint16_t COLOR_BLACK = 0x0000;
+static const uint16_t COLOR_WHITE = 0xFFFF;
+static const uint16_t COLOR_RED = 0xF800;
+static const uint16_t COLOR_YELLOW = 0xFFE0;
+static const uint16_t COLOR_GREEN = 0x0400;          // CRGB::Green (0, 128, 0)
+static const uint16_t COLOR_MAGENTA = 0xF81F;
+static const uint16_t COLOR_DEEPSKYBLUE = 0x05FF;    // (0, 191, 255)
+static const uint16_t COLOR_DARKGRAY = 0x10A2;       // (20, 20, 20)
+
+static const unsigned long SCROLL_STEP_MS = 100;     // as the TC001
+static const int TEXT_BASELINE = 10;                 // 5 px font 1x: rows 5..9
+static const int COUNTDOWN_BASELINE = 12;            // 12 px high countdown: rows 0..11
+static const int ROUND_INDICATOR_Y = 14;             // rows 14..15
+static const int ROUND_INDICATOR_ROWS = 2;
+
+// Countdown fonts, the first one whose text fits the width wins: mm:ss in F4x6 2x, h:mm:ss in F3x5 2x with
+// a narrow colon, hh:mm:ss in F4x6 stretched to 1x2 (fonts of the TC001 for now; higher resolution fonts
+// come later)
+struct CountdownFont {
+    const GFXfont* font;
+    uint8_t scaleX, scaleY;
+};
+static const CountdownFont COUNTDOWN_FONTS[] = {
+    {&F4x6, 2, 2},
+    {&F3x5_NarrowColon, 2, 2},
+    {&F4x6, 1, 2},
+    {&F4x6, 1, 1},
+};
+
+Tc002Screen::Tc002Screen() : canvas_(FRAME_WIDTH, FRAME_HEIGHT) {
+    canvas_.setTextWrap(false);  // a wrapped last character would show in the round indicator rows
+}
+
+// ---- Countdown ----
+
+void Tc002Screen::showCountdown(const CountdownDisplay& countdown) {
+    scrollingText_.reset();
+    countdown_ = countdown;
+    countdownDrawnAt_ = 0;
+    state_ = DISPLAY_EVENT_COUNTDOWN;
+}
+
+void Tc002Screen::updateCountdown(const CountdownDisplay& countdown) {
+    countdown_ = countdown;
+    countdownDrawnAt_ = 0;
+}
+
+void Tc002Screen::drawCountdown(time_t now) {
+    int shown = countdown_.active >= 0 ? countdown_.active : 0;
+    CountdownView view = formatCountdown(countdown_.timers[shown], now, countdown_.yellowThreshold,
+                                         countdown_.redThreshold, now % 2);
+    uint16_t color;
+    switch (view.color) {
+        case COUNTDOWN_YELLOW:  color = COLOR_YELLOW; break;
+        case COUNTDOWN_RED:     color = COLOR_RED; break;
+        case COUNTDOWN_GREEN:   color = COLOR_GREEN; break;
+        case COUNTDOWN_MAGENTA: color = COLOR_MAGENTA; break;
+        case COUNTDOWN_BLACK:   color = COLOR_BLACK; break;
+        default:                color = COLOR_WHITE; break;
+    }
+
+    canvas_.fillScreen(COLOR_BLACK);
+    canvas_.setTextColor(color);
+    int16_t x1, y1;
+    uint16_t w, h;
+    for (const CountdownFont& f : COUNTDOWN_FONTS) {
+        canvas_.setFont(f.font);
+        canvas_.setTextSize(f.scaleX, f.scaleY);
+        canvas_.getTextBounds(view.text, 0, COUNTDOWN_BASELINE, &x1, &y1, &w, &h);
+        if (w <= FRAME_WIDTH) break;
+    }
+    canvas_.setCursor((FRAME_WIDTH - (int)w) / 2 - x1, COUNTDOWN_BASELINE);
+    canvas_.print(view.text);
+    canvas_.setTextSize(1);
+    if (countdown_.numberOfRounds > 0) {
+        drawRoundIndicator(countdown_.currentRound, countdown_.numberOfRounds);
+    }
+}
+
+void Tc002Screen::drawRoundIndicator(int currentRound, int totalRounds) {
+    RoundPixel pixels[FRAME_WIDTH];
+    layoutRoundIndicator(currentRound, totalRounds, FRAME_WIDTH, pixels);
+    // the offsets of layoutRoundIndicator() are tuned for the 32 px TC001: centre the result here
+    int first = FRAME_WIDTH, last = -1;
+    for (int x = 0; x < FRAME_WIDTH; x++) {
+        if (pixels[x] == ROUND_PIXEL_OFF) continue;
+        if (first == FRAME_WIDTH) first = x;
+        last = x;
+    }
+    int shift = (FRAME_WIDTH - (last - first + 1)) / 2 - first;
+    for (int x = first; x <= last; x++) {
+        if (pixels[x] == ROUND_PIXEL_OFF) continue;
+        uint16_t color = pixels[x] == ROUND_PIXEL_ACTIVE ? COLOR_DEEPSKYBLUE : COLOR_DARKGRAY;
+        canvas_.drawFastVLine(x + shift, ROUND_INDICATOR_Y, ROUND_INDICATOR_ROWS, color);
+    }
+}
+
+// ---- Texts ----
+
+void Tc002Screen::startScrolling(const char* text, uint16_t color) {
+    canvas_.fillScreen(COLOR_BLACK);
+    scrollingText_.reset(new ScrollingText(&canvas_, text, 0, TEXT_BASELINE, &F3x5[0], true, color,
+                                           FRAME_WIDTH));
+    scrollStepAt_ = 0;
+    changed_ = true;
+}
+
+void Tc002Screen::showEventName(const String& name) {
+    state_ = DISPLAY_EVENT_NAME;
+    startScrolling(name.c_str(), COLOR_WHITE);
+}
+
+void Tc002Screen::showMessage(const char* text, uint16_t color, DisplayState state) {
+    state_ = state;
+    startScrolling(text, color);
+}
+
+void Tc002Screen::showEventRound(int round) {
+    scrollingText_.reset();
+    state_ = DISPLAY_EVENT_ROUND;
+    char text[20];
+    snprintf(text, sizeof(text), "Round %d", round);
+    canvas_.fillScreen(COLOR_BLACK);
+    canvas_.setFont(&F3x5[0]);
+    canvas_.setTextColor(COLOR_WHITE);
+    int16_t x1, y1;
+    uint16_t w, h;
+    int baseline = COUNTDOWN_BASELINE;  // 2x if it fits, else 1x
+    canvas_.setTextSize(2);
+    canvas_.getTextBounds(text, 0, baseline, &x1, &y1, &w, &h);
+    if (w > FRAME_WIDTH) {
+        baseline = TEXT_BASELINE;
+        canvas_.setTextSize(1);
+        canvas_.getTextBounds(text, 0, baseline, &x1, &y1, &w, &h);
+    }
+    canvas_.setCursor((FRAME_WIDTH - (int)w) / 2 - x1, baseline);
+    canvas_.print(text);
+    canvas_.setTextSize(1);
+    changed_ = true;
+}
+
+// ---- Animation ----
+
+bool Tc002Screen::tick(unsigned long nowMs, time_t now) {
+    if (state_ == DISPLAY_EVENT_COUNTDOWN && now != countdownDrawnAt_) {
+        countdownDrawnAt_ = now;
+        drawCountdown(now);
+        changed_ = true;
+    }
+    if (scrollingText_ && scrollingText_->isActive && (scrollStepAt_ == 0 || nowMs - scrollStepAt_ >= SCROLL_STEP_MS)) {
+        scrollStepAt_ = scrollStepAt_ == 0 ? nowMs : scrollStepAt_ + SCROLL_STEP_MS;
+        scrollingText_->step(true);
+        changed_ = true;
+    }
+    bool changed = changed_;
+    changed_ = false;
+    return changed;
+}

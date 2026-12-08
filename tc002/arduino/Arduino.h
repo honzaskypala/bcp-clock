@@ -17,6 +17,19 @@
 // ESP32 RTC memory attribute: plain memory on Linux (a restart of the daemon clears it)
 #define RTC_NOINIT_ATTR
 
+// Program memory is plain memory. pgm_read_dword reads an unsigned long, as Adafruit_GFX's own fallback,
+// because pgm_read_pointer (identical to Adafruit_GFX's) uses it for pointers, 64-bit on the host.
+#define PROGMEM
+#define pgm_read_byte(addr) (*(const unsigned char *)(addr))
+#define pgm_read_word(addr) (*(const unsigned short *)(addr))
+#define pgm_read_dword(addr) (*(const unsigned long *)(addr))
+#define pgm_read_pointer(addr) ((void *)pgm_read_dword(addr))
+class __FlashStringHelper;  // F("...") strings: only declared, nothing uses them
+
+// ESP32 core helpers
+#define _min(a, b) ((a) < (b) ? (a) : (b))
+#define _max(a, b) ((a) > (b) ? (a) : (b))
+
 // Milliseconds since an arbitrary start, monotonic (wraps like on Arduino)
 inline unsigned long millis() {
     struct timespec ts;
