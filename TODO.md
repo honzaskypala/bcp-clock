@@ -9,7 +9,7 @@
 - [ ] show finished tables + config top / bottom / none
 
 ## TC002 support (see docs/tc002.md)
-Requirements: stock firmware and its apps stay, BCP Clock is an extra app; everything runs on the clock (no NAS/PC). Waiting for the device.
+Requirements: stock firmware and its apps stay, BCP Clock is an extra app; everything runs on the clock (no NAS/PC). Device available since 2026-12 (firmware 2.0.4).
 - [ ] Feasibility check on the device, firmware untouched (adb, `/tmp`): static ARMv7 hello world; stock API reachable on `127.0.0.1:80`; push a `db` frame to `/api/custom?name=bcp` – shown in the carousel? survives reboot? max push rate?; DNS, HTTPS to BCP with own CA bundle, NTP; free memory
 - [ ] Make `lib/core` platform neutral (`std::string` / `char*` instead of Arduino `String`, or a small `String` shim)
 - [ ] Interfaces for HTTP fetch, settings storage and config web server (ESP32 implementations unchanged)
@@ -38,6 +38,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] [Docs] Network exploration of the user's TC002 (read only): firmware 2.0.4, ports 80 + 5555, stock web UI `/settings/*` and its read endpoints, adb over WiFi without AUTH, how Ulanzi Studio talks to the clock; GitHub/web check: official protocol unchanged since 2026-09-22, AWTRIX NG now supports the TC002 (alternative if the stock-firmware requirement is dropped); docs/tc002.md "Our unit"
 - [x] [Config] [Bug] Reboot on a long Mid press: when the previous config server had stopped on its timeout, the event task saw the stale timeout while `loop()` was still starting the new server and stopped it (`MDNS.end()` during `MDNS.begin()` → `assert failed: vQueueDelete`); start, stop and `handleClient()` of the config server now run under a recursive mutex in `CConfig` (also covers BCP mode stopping the server while a request is served); reproduced and verified on the TC001 with `midlong` after the timeout
 - [x] [Config] [Feature] Display brightness 10–100 % (step 10, default 100 %) on the config page (section Display, range slider), NVS `config/bright`, applied at startup and after a save (`Hw::setBrightness`, FastLED brightness); build feature `BCP_FEATURE_BRIGHTNESS` (+1 KB flash in `tc001`); `lib/core/brightness` with native tests
 - [x] [Main] [Feature] Chess clock (feature `BCP_MODE_CHESS`): round length on the config page (default 1:00:00), half per player; Right = left player on turn (blue bar at the left), Left = right player (bar at the right), short Mid = pause / reset / next mode; thresholds halved, beeps per player; TC001 shows the player on turn, `CountdownDisplay` carries both (TC002 can show both); a time touching the bar (hh:mm:ss) moves one pixel; state in NVS (`state/chess`), runs on while the clock is off; logic in `lib/core/chessclock` (two `ManualTimer`s)
