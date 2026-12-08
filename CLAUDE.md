@@ -34,6 +34,7 @@ pio test -e native         # unit tests on the host (lib/core, lib/webui)
 pio test -e tc001          # unit tests on the TC001 (gfx, NVS, newlib time)
 sh tools/build_configs.sh  # build every build configuration (configs/*.ini)
 python tools/bcp_contract.py <eventId>  # contract test of the live BCP API (PlatformIO's python)
+cmake -S tc002 -B .pio/tc002/host -G Ninja && cmake --build .pio/tc002/host  # TC002 daemon + tests on the host (docs/tc002.md)
 ```
 
 - Flash usage is ~85 % of the 1.25 MB app partition (dev build ~90 %). Watch the size when adding
@@ -60,7 +61,7 @@ PlatformIO's LDF picks up each folder in `lib/` as a library; headers are includ
 | `src/chessmode.*` | Chess clock: `ChessClock` (`lib/core/chessclock`), two players, state in NVS |
 | `src/devconsole.*` | Serial command console, dev build only |
 | `tools/` | Host-side dev helpers (`devmon.py`, `devcmd.sh`, `bcp_contract.py`, `build_release.sh`, `build_configs.sh`, `tc002_build_res.sh`, `git-hooks/pre-commit`) |
-| `tc002/` | TC002 stock-firmware code (not PlatformIO): `bootstrap/` = startup library for the `res` image (see `docs/tc002.md`) |
+| `tc002/` | TC002 code (not PlatformIO): `bootstrap/` = startup library for the `res` image, `daemon/` = `bcpd`, `arduino/` = Arduino shim, `cmake/` = zig ARMv7 toolchain (see `docs/tc002.md`) |
 | `configs/` | Build configurations (`tc001.ini` = release, `tc001-minimal.ini`, `tc001-offline.ini`): envs and feature switches |
 | `install/`, `.github/workflows/` | Browser installer page (ESP Web Tools) and the release workflow (see `docs/dev-build.md`) |
 | `test/native/`, `test/device/` | Unit tests on the host / on the TC001 |
