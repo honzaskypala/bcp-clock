@@ -13,6 +13,10 @@ public:
     String(const char* s) : s_(s ? s : "") {}  // nullptr = empty, as in Arduino
     String(const std::string& s) : s_(s) {}
     explicit String(char c) : s_(1, c) {}
+    explicit String(int value) : s_(std::to_string(value)) {}
+    explicit String(unsigned int value) : s_(std::to_string(value)) {}
+    explicit String(long value) : s_(std::to_string(value)) {}
+    explicit String(unsigned long value) : s_(std::to_string(value)) {}
 
     String& operator=(const char* s) { s_ = s ? s : ""; return *this; }
 

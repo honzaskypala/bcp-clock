@@ -11,9 +11,9 @@ set(CMAKE_C_COMPILER_TARGET arm-linux-musleabihf)
 set(CMAKE_CXX_COMPILER_TARGET arm-linux-musleabihf)
 
 # Static musl: no dependency on the stock glibc 2.30 or its libraries
-set(CMAKE_C_FLAGS_INIT "-mcpu=cortex_a7")
-set(CMAKE_CXX_FLAGS_INIT "-mcpu=cortex_a7")
-set(CMAKE_EXE_LINKER_FLAGS_INIT "-static")
+set(CMAKE_C_FLAGS_INIT "-mcpu=cortex_a7 -ffunction-sections -fdata-sections")
+set(CMAKE_CXX_FLAGS_INIT "-mcpu=cortex_a7 -ffunction-sections -fdata-sections")
+set(CMAKE_EXE_LINKER_FLAGS_INIT "-static -Wl,--gc-sections")
 
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)

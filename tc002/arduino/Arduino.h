@@ -1,4 +1,4 @@
-// Minimal Arduino API for the TC002 daemon (Linux): types, String, millis()
+// Minimal Arduino API for the TC002 daemon (Linux): types, String, Print, Stream, millis()
 // (c) 2025 Honza Skýpala
 // WTFPL license applies
 
@@ -10,7 +10,12 @@
 #include <string.h>
 #include <time.h>
 
+#include "Print.h"
+#include "Stream.h"
 #include "WString.h"
+
+// ESP32 RTC memory attribute: plain memory on Linux (a restart of the daemon clears it)
+#define RTC_NOINIT_ATTR
 
 // Milliseconds since an arbitrary start, monotonic (wraps like on Arduino)
 inline unsigned long millis() {

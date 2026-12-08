@@ -25,24 +25,43 @@ FetchContent_Declare(ArduinoJson
     DOWNLOAD_EXTRACT_TIMESTAMP ON)
 FetchContent_MakeAvailable(ArduinoJson)
 
+# mbedTLS 3.6 LTS (release tarball: contains the generated sources, no python needed)
+set(ENABLE_PROGRAMS OFF CACHE BOOL "" FORCE)
+set(ENABLE_TESTING OFF CACHE BOOL "" FORCE)
+set(GEN_FILES OFF CACHE BOOL "" FORCE)
+set(MBEDTLS_FATAL_WARNINGS OFF CACHE BOOL "" FORCE)
+set(USE_SHARED_MBEDTLS_LIBRARY OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(mbedtls
+    URL https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.8/mbedtls-3.6.8.tar.bz2
+    URL_HASH SHA256=bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b
+    DOWNLOAD_EXTRACT_TIMESTAMP ON)
+FetchContent_MakeAvailable(mbedtls)
+
 # ---- Arduino shim ----
 
 add_library(arduino STATIC arduino/WString.cpp)
 target_include_directories(arduino PUBLIC arduino)
+
+add_library(arduino_net STATIC arduino/WiFiClientSecure.cpp arduino/HTTPClient.cpp)
+target_link_libraries(arduino_net PUBLIC arduino PRIVATE mbedtls)
 
 # ---- Shared hardware independent code (same sources as the TC001 firmware) ----
 
 file(GLOB CORE_SOURCES ${REPO_ROOT}/lib/core/*.cpp)
 add_library(core STATIC ${CORE_SOURCES})
 target_include_directories(core PUBLIC ${REPO_ROOT}/lib/core)
-target_compile_definitions(core PUBLIC ARDUINOJSON_ENABLE_ARDUINO_STRING=1)
+target_compile_definitions(core PUBLIC ARDUINOJSON_ENABLE_ARDUINO_STRING=1 ARDUINOJSON_ENABLE_ARDUINO_STREAM=1)
 target_link_libraries(core PUBLIC arduino ArduinoJson)
+
+add_library(bcp STATIC ${REPO_ROOT}/lib/bcp/bcpevent.cpp)
+target_include_directories(bcp PUBLIC ${REPO_ROOT}/lib/bcp)
+target_link_libraries(bcp PUBLIC core arduino_net)
 
 # ---- Daemon ----
 
 add_executable(bcpd daemon/main.cpp)
 target_compile_definitions(bcpd PRIVATE BCP_VERSION="${BCP_VERSION}")
-target_link_libraries(bcpd PRIVATE core)
+target_link_libraries(bcpd PRIVATE bcp)
 
 # ---- Unit tests (test/native), run on the host and on the TC002 ----
 

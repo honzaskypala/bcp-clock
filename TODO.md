@@ -11,7 +11,8 @@
 ## TC002 support (see docs/tc002.md)
 Requirements: stock firmware and its apps stay, BCP Clock is an extra app; everything runs on the clock (no NAS/PC). Device available since 2026-12 (firmware 2.0.4).
 - [ ] TC002: does a custom app join the automatic carousel or only via `switchDiyApp`? real frame rate of the display
-- [ ] Interfaces for HTTP fetch, settings storage and config web server (ESP32 implementations unchanged)
+- [ ] Interfaces for settings storage and config web server (ESP32 implementations unchanged)
+- [ ] TLS certificate verification of the BCP API on both TC001 and TC002 (both call `setInsecure()` now)
 - [ ] `Hw` implementation for 52x16: render to a framebuffer, push it to the stock custom-app API (no SPI); layout for the larger display
 - [ ] Config page on its own port (e.g. 8080), settings file in `/data`; WiFi stays with the stock firmware
 - [ ] Autostart: back up mtd3, repack `res` with a bootstrap library that starts our daemon and then the stock `libzkgui.so`; test recovery; reinstall after official OTA updates
@@ -36,6 +37,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] [Build] Daemon phase 2: `lib/bcp` compiles unchanged for Linux over a shim `HTTPClient`/`WiFiClientSecure` (mbedTLS 3.6 LTS, HTTP/1.0, 5 s timeouts) plus `Stream`/`Print`; no certificate verification, as on the TC001; `bcpd --fetch <id>` fetches a live event on the TC002 in ~1.4 s with 748 KB peak RSS (binary 634 KB); TC001 firmware byte-identical; docs/tc002.md "Daemon `bcpd`: build"
 - [x] [TC002] [Build] Daemon phase 1: CMake project `tc002/` (host build and static ARMv7 musl build with zig), Arduino shim (`String` on `std::string`, `millis()`) so `lib/core` compiles unchanged, `bcpd --version`; all 13 native test suites pass on the Mac and on the TC002; TC001 firmware byte-identical; docs/tc002.md "Daemon `bcpd`: build"
 - [x] [TC002] [Research] AWTRIX NG on the TC002 from its docs (nothing installed): replaces `res` with its own loader (exclusive with our bootstrap), own native program via `/data/awtrix-ng/state/autostart`, pushed apps with a full 52×16 `bitmap`, Berry scripts with HTTPS/settings/buttons; one native daemon with two output backends serves both paths; docs/tc002.md "AWTRIX NG path"
 - [x] [TC002] [Firmware] Modified res (bootstrap `libbcpboot.so`) flashed to mtd3 of our unit through the vendor upgrade path: verified byte for byte, the stock UI starts through the bootstrap, the clock behaves as before (no daemon yet); upgrade properties restored; docs/tc002.md "Flashing res"
