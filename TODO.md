@@ -38,6 +38,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] [Firmware] Modified res (bootstrap `libbcpboot.so`) flashed to mtd3 of our unit through the vendor upgrade path: verified byte for byte, the stock UI starts through the bootstrap, the clock behaves as before (no daemon yet); upgrade properties restored; docs/tc002.md "Flashing res"
 - [x] [TC002] [Research] Flash procedure for res prepared (not executed): vendor upgrade path (`/data/update.img`, `zkupgrade` properties, UI restart), `update.img` format checked with atomicstack's tool (byte-exact repack of our recovery image), modified image and a return image of the stock res built and verified, ways back documented; docs/tc002.md "Flashing res"
 - [x] [TC002] [Research] Volatile test of the bootstrap (everything in `/tmp`, nothing flashed): the stock UI starts through `libbcpboot.so`, the detached daemon reaches the stock API after ~4 s and shows its custom app, a second instance exits on the lock, restore leaves only `libzkgui.so` mapped; docs/tc002.md
 - [x] [TC002] [Build] Bootstrap library `tc002/bootstrap/bcpboot.c` (keeps the stock UI via `DT_NEEDED /res/lib/libzkgui.so`, starts `/data/bcp/bcpd` detached unless missing or `/data/bcp/disable`) and `tools/tc002_build_res.sh` (builds a res image from a stock mtd3 dump and verifies that only `EasyUI.cfg` and the library differ); image for our unit built, not flashed
