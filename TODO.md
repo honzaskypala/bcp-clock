@@ -10,7 +10,7 @@
 
 ## TC002 support (see docs/tc002.md)
 Requirements: stock firmware and its apps stay, BCP Clock is an extra app; everything runs on the clock (no NAS/PC). Device available since 2026-12 (firmware 2.0.4).
-- [ ] Feasibility check on the device, firmware untouched (adb, `/tmp`): static ARMv7 hello world; stock API reachable on `127.0.0.1:80`; push a `db` frame to `/api/custom?name=bcp` – shown in the carousel? survives reboot? max push rate?; DNS, HTTPS to BCP with own CA bundle, NTP; free memory
+- [ ] TC002: does a custom app join the automatic carousel or only via `switchDiyApp`? real frame rate of the display
 - [ ] Make `lib/core` platform neutral (`std::string` / `char*` instead of Arduino `String`, or a small `String` shim)
 - [ ] Interfaces for HTTP fetch, settings storage and config web server (ESP32 implementations unchanged)
 - [ ] Linux build (CMake, static ARMv7: zig or `arm-linux-musleabihf`) next to PlatformIO
@@ -38,6 +38,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] [Research] Feasibility check on the stock firmware 2.0.4 (adb, `/tmp` only): custom app pushed over HTTP shows a 1/s countdown and a full 52×16 `db` bitmap, does not survive a reboot; loopback push from a binary on the clock, DNS and UTC time work; system OpenSSL 1.1.0i unusable, HTTPS to BCP works with a static Zig binary and an embedded CA bundle (~850 ms, 1.4 MB RSS); Zig 0.17 `statx` pitfall on kernel 4.9; docs/tc002.md "Feasibility results"
 - [x] [TC002] [Docs] Network exploration of the user's TC002 (read only): firmware 2.0.4, ports 80 + 5555, stock web UI `/settings/*` and its read endpoints, adb over WiFi without AUTH, how Ulanzi Studio talks to the clock; GitHub/web check: official protocol unchanged since 2026-09-22, AWTRIX NG now supports the TC002 (alternative if the stock-firmware requirement is dropped); docs/tc002.md "Our unit"
 - [x] [Config] [Bug] Reboot on a long Mid press: when the previous config server had stopped on its timeout, the event task saw the stale timeout while `loop()` was still starting the new server and stopped it (`MDNS.end()` during `MDNS.begin()` → `assert failed: vQueueDelete`); start, stop and `handleClient()` of the config server now run under a recursive mutex in `CConfig` (also covers BCP mode stopping the server while a request is served); reproduced and verified on the TC001 with `midlong` after the timeout
 - [x] [Config] [Feature] Display brightness 10–100 % (step 10, default 100 %) on the config page (section Display, range slider), NVS `config/bright`, applied at startup and after a save (`Hw::setBrightness`, FastLED brightness); build feature `BCP_FEATURE_BRIGHTNESS` (+1 KB flash in `tc001`); `lib/core/brightness` with native tests
