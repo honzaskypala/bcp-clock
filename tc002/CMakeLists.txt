@@ -51,6 +51,10 @@ add_library(arduino STATIC arduino/WString.cpp)
 target_include_directories(arduino PUBLIC arduino)
 target_compile_definitions(arduino PUBLIC ARDUINO=100)  # Arduino 1.0+ API (Adafruit_GFX: size_t write())
 
+# Settings and config page shims (lib/config): Preferences in a JSON file, a small WebServer
+add_library(arduino_config STATIC arduino/Preferences.cpp arduino/WebServer.cpp)
+target_link_libraries(arduino_config PUBLIC arduino ArduinoJson)
+
 add_library(arduino_net STATIC arduino/WiFiClientSecure.cpp arduino/HTTPClient.cpp)
 target_link_libraries(arduino_net PUBLIC arduino PRIVATE mbedtls)
 
@@ -79,12 +83,29 @@ target_link_libraries(gfx PUBLIC adafruit_gfx)
 # typeinfo exists nowhere
 target_compile_options(gfx PUBLIC $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>)
 
+# Build features of the TC002 (lib/features): BCP mode only for now; WiFi belongs to the display firmware,
+# BCP_FEATURE_WIFIMGR=1 (required by the BCP mode) is served by the stand-in arduino/wifimgr.h
+add_library(features INTERFACE)
+target_include_directories(features INTERFACE ${REPO_ROOT}/lib/features ${REPO_ROOT}/lib/devlog)
+target_compile_definitions(features INTERFACE
+    BCP_FEATURE_WIFIMGR=1 BCP_FEATURE_MDNS=0 BCP_FEATURE_BATTERY=0 BCP_FEATURE_CONNECTION_MONITOR=0
+    BCP_FEATURE_BRIGHTNESS=0 BCP_MODE_BCP=1 BCP_MODE_OFFLINE=0 BCP_MODE_CHESS=0)
+
+add_library(webui STATIC ${REPO_ROOT}/lib/webui/webui.cpp)
+target_include_directories(webui PUBLIC ${REPO_ROOT}/lib/webui)
+target_link_libraries(webui PUBLIC arduino)
+
+add_library(config STATIC ${REPO_ROOT}/lib/config/config.cpp)
+target_include_directories(config PUBLIC ${REPO_ROOT}/lib/config)
+target_compile_definitions(config PRIVATE BCP_VERSION="${BCP_VERSION}")
+target_link_libraries(config PUBLIC core webui features arduino_config)
+
 # ---- Daemon ----
 
 add_executable(bcpd daemon/main.cpp daemon/frameoutput.cpp daemon/localhttp.cpp
     daemon/screen.cpp)
 target_compile_definitions(bcpd PRIVATE BCP_VERSION="${BCP_VERSION}")
-target_link_libraries(bcpd PRIVATE bcp gfx)
+target_link_libraries(bcpd PRIVATE bcp gfx config)
 
 # ---- Unit tests (test/native), run on the host and on the TC002 ----
 
@@ -94,10 +115,6 @@ if(BCP_TESTS)
         DOWNLOAD_EXTRACT_TIMESTAMP ON)
     FetchContent_MakeAvailable(Unity)
     target_compile_definitions(unity PUBLIC UNITY_SUPPORT_64)  # 64-bit asserts (time_t) on 32-bit ARM
-
-    add_library(webui STATIC ${REPO_ROOT}/lib/webui/webui.cpp)
-    target_include_directories(webui PUBLIC ${REPO_ROOT}/lib/webui)
-    target_link_libraries(webui PUBLIC arduino)
 
     enable_testing()
     file(GLOB TEST_DIRS ${REPO_ROOT}/test/native/test_*)

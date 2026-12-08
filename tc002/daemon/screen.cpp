@@ -108,10 +108,10 @@ void Tc002Screen::drawRoundIndicator(int currentRound, int totalRounds) {
 
 // ---- Texts ----
 
-void Tc002Screen::startScrolling(const char* text, uint16_t color) {
+void Tc002Screen::startScrolling(const char* text, uint16_t color, bool loop) {
     canvas_.fillScreen(COLOR_BLACK);
     scrollingText_.reset(new ScrollingText(&canvas_, text, 0, TEXT_BASELINE, &F3x5[0], true, color,
-                                           FRAME_WIDTH));
+                                           FRAME_WIDTH, DEFAULT_RPAD, loop));
     scrollStepAt_ = 0;
     changed_ = true;
 }
@@ -124,6 +124,18 @@ void Tc002Screen::showEventName(const String& name) {
 void Tc002Screen::showMessage(const char* text, uint16_t color, DisplayState state) {
     state_ = state;
     startScrolling(text, color);
+}
+
+void Tc002Screen::showConfigPage(const char* msg, const std::string& url) {
+    std::string address = "Config page " + url;
+    if (msg != nullptr && msg[0] != '\0') {
+        state_ = DISPLAY_CONFIG_REQUIRED;
+        startScrolling(msg, COLOR_RED, true);
+        scrollingText_->append(address.c_str(), COLOR_WHITE, true, FRAME_WIDTH);  // loops from here
+    } else {
+        state_ = DISPLAY_CONFIG_MESSAGE;
+        startScrolling(address.c_str(), COLOR_WHITE, false);
+    }
 }
 
 void Tc002Screen::showEventRound(int round) {
@@ -162,6 +174,10 @@ bool Tc002Screen::tick(unsigned long nowMs, time_t now) {
         scrollStepAt_ = scrollStepAt_ == 0 ? nowMs : scrollStepAt_ + SCROLL_STEP_MS;
         scrollingText_->step(true);
         changed_ = true;
+        if (!scrollingText_->isActive && isMessageShown(state_)) {
+            scrollingText_.reset();  // scrolled once: the content is drawn again
+            redrawRequested = true;
+        }
     }
     bool changed = changed_;
     changed_ = false;

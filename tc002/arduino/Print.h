@@ -22,6 +22,9 @@ public:
     size_t print(const char* s) { return write(s); }
     size_t print(const String& s) { return write(reinterpret_cast<const uint8_t*>(s.c_str()), s.length()); }
     size_t print(char c) { return write(static_cast<uint8_t>(c)); }
+    size_t println() { return write("\n"); }
+    size_t println(const char* s) { return print(s) + println(); }
+    size_t println(const String& s) { return print(s) + println(); }
 };
 
 class Printable {

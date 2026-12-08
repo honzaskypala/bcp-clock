@@ -5,6 +5,7 @@
 #pragma once
 
 #include <memory>
+#include <string>
 #include <time.h>
 #include <Arduino.h>
 #include <countdown.h>
@@ -23,6 +24,12 @@ public:
     void showEventName(const String& name);   // scrolled in a loop
     void showEventRound(int round);           // "Round N"
     void showMessage(const char* text, uint16_t color, DisplayState state);  // scrolled in a loop
+    // Config page address, as the TC001: with msg (red, once) the address loops (DISPLAY_CONFIG_REQUIRED),
+    // without it the address scrolls once (DISPLAY_CONFIG_MESSAGE) and then redrawRequested is set
+    void showConfigPage(const char* msg, const std::string& url);
+
+    // A message shown once finished: the content is to be drawn again (as Hw::redrawRequested)
+    bool redrawRequested = false;
 
     DisplayState state() const { return state_; }
 
@@ -43,5 +50,5 @@ private:
 
     std::unique_ptr<ScrollingText> scrollingText_;
     unsigned long scrollStepAt_ = 0;  // millis() of the last scroll step, 0 = step now
-    void startScrolling(const char* text, uint16_t color);
+    void startScrolling(const char* text, uint16_t color, bool loop = true);
 };

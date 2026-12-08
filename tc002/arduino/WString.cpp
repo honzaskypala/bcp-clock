@@ -3,6 +3,8 @@
 // WTFPL license applies
 
 #include "WString.h"
+#include "Arduino.h"
+#include <stdio.h>
 #include <ctype.h>
 #include <stdlib.h>
 
@@ -124,4 +126,16 @@ String operator+(const String& a, char b) {
     String r(a);
     r += b;
     return r;
+}
+
+// ---- Serial console ----
+
+HardwareSerial Serial;
+
+size_t HardwareSerial::write(uint8_t c) {
+    return fputc(c, stdout) == EOF ? 0 : 1;
+}
+
+size_t HardwareSerial::write(const uint8_t* buffer, size_t size) {
+    return fwrite(buffer, 1, size, stdout);
 }
