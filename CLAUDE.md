@@ -1,9 +1,15 @@
 # CLAUDE.md
 
-Firmware for an **Ulanzi TC001** desktop clock (ESP32, 32x8 WS2812 LED matrix) that shows the round
-countdown timer of a tournament on [Best Coast Pairings](https://www.bestcoastpairings.com).
-C++ / Arduino framework / PlatformIO. Work in progress, not released. Rewritten from an earlier
-MicroPython version (see README.md).
+Software for pixel clocks that shows the round countdown timer of a tournament on
+[Best Coast Pairings](https://www.bestcoastpairings.com), plus an offline countdown and a chess clock.
+C++, mostly Arduino API. Supported devices:
+
+| Device | Hardware | How it runs | Build | Status |
+|---|---|---|---|---|
+| Ulanzi TC001 | ESP32, 32x8 WS2812 matrix, 3 buttons, RTC, battery | Replaces the stock firmware | PlatformIO | Released (GitHub releases, browser installer) |
+| Ulanzi TC002 | ARM Linux, 52x16 display, knob + 3 buttons | Daemon `bcpd` next to the stock firmware, shown as its custom app "BCP" | CMake + zig | In development, no installer (`docs/tc002.md`) |
+
+Shared code (`lib/`) is the same on both; the TC002 runs it on Linux through an Arduino shim.
 
 ## General
 
@@ -34,12 +40,15 @@ pio test -e native         # unit tests on the host (lib/core, lib/webui)
 pio test -e tc001          # unit tests on the TC001 (gfx, NVS, newlib time)
 sh tools/build_configs.sh  # build every build configuration (configs/*.ini)
 python tools/bcp_contract.py <eventId>  # contract test of the live BCP API (PlatformIO's python)
-cmake -S devices/tc002 -B .pio/tc002/host -G Ninja && cmake --build .pio/tc002/host  # TC002 daemon + tests on the host (docs/tc002.md)
+cmake -S devices/tc002 -B .pio/tc002/host -G Ninja && cmake --build .pio/tc002/host  # TC002 daemon + tests on the host
+(cd .pio/tc002/host && ctest)                    # TC002 build of the host tests
+sh tools/tc002_deploy.sh <clock IP>              # build bcpd for ARM, install over adb, restart it
 ```
 
-- Flash usage is ~85 % of the 1.25 MB app partition (dev build ~90 %). Watch the size when adding
-  features/fonts/HTML.
+- TC001 flash usage is ~86 % of the 1.25 MB app partition (dev build ~88 %). Watch the size when adding
+  features/fonts/HTML to shared code too.
 - Opening or closing the serial port resets the ESP32.
+- TC002: `bcpd` logs to `/tmp/bcpd.log` on the clock, settings are in `/data/bcp`. Details: `docs/tc002.md`.
 - Device tests replace the firmware: stop devmon before, flash production again right after every run
   (the test firmware leaves the display frozen and the TC001 whistles).
 - Build features: every build configuration `configs/*.ini` sets all `BCP_FEATURE_*` to 0/1; code uses `#if`
@@ -81,15 +90,19 @@ as a library; headers are included as `<name.h>`. The TC001 application is `devi
 
 ## Key invariants
 
-- Two tasks on core 1 draw to the same matrix: Arduino `loop()` and the `Tc001::handleEvents` task (10 ms).
+- TC001: two tasks on core 1 draw to the same matrix: Arduino `loop()` and the `Tc001::handleEvents` task (10 ms).
   All display access in `tc001.cpp` goes through the recursive mutex `DisplayLock`; keep new drawing code
   inside it and slow work (HTTP, config server) outside.
 - `displayState` (`lib/core/displaystate.h`) is set only by the `Hw` implementation; modes only read it.
 - Modes pass countdowns to the `Hw` as `CountdownDisplay` copies, never pointers (the display task reads them).
-- Buttons are polled in `handleEvents` and queued to `loop()`; modes handle them in `onButton()`.
+- Buttons are polled by the `Hw` (TC001: `handleEvents`, TC002: the display thread of `Tc002Hw`) and queued to the
+  main loop; modes handle them in `onButton()`.
+- TC002: the buttons act only while our app is shown and entered (`AppFocus`, fed from the stock UI log by
+  `stocklog`); the knob always stays with the stock UI. A short knob press inside our app switches the mode.
 - `Tc001` is a `Print` sink for `WifiMgr.connect()` and dispatches on the message prefix (`"Error:"`,
   `"Connecting "`, `"Connected "`); changing message texts in `wifimgr.cpp` changes what the display does.
-- Countdown = `roundEndEpoch - time(nullptr)`, so the system clock must be valid UTC (NTP, RTC fallback).
+- Countdown = `roundEndEpoch - time(nullptr)`, so the system clock must be valid UTC (TC001: NTP, RTC
+  fallback; TC002: the stock firmware keeps the time).
 - BCP API is unofficial; a round without a timer returns `200 {}`, 404 on the event = invalid event ID.
 - `F3x5[]` is a segmented font terminated by an all-null entry; time fonts only cover `-` to `:`.
 - Singletons: private ctor + friend `get...Instance()` + global reference (`BCPEvent`, `Config`).
@@ -113,7 +126,7 @@ Read only when the task touches the topic.
 | `docs/dev-build.md` | Dev build, serial console commands, devmon/devcmd, tests, pre-commit hook, troubleshooting, release |
 | `docs/bcp-api.md` | BCP endpoints, response quirks, parsing |
 | `docs/contracts.md` | Non-obvious contracts (Print sink, fonts, singletons) and full code style |
-| `docs/tc002.md` | Planned Ulanzi TC002 support (no device yet; read only when working on TC002) |
+| `docs/tc002.md` | Ulanzi TC002: stock firmware findings, bootstrap, `bcpd`, buttons and focus, build and deploy, recovery |
 | `TODO.md` | Canonical backlog with a "Done" log |
 | `README.md` | User-facing description |
 
@@ -121,4 +134,3 @@ Read only when the task touches the topic.
 
 - Remote: `https://github.com/honzaskypala/bcp-clock` (branch `main`).
 - `.gitignore` ignores itself, so changes to it are local only.
-- The repo history up to commit f7299192 contains the original MicroPython version.
