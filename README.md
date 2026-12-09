@@ -22,6 +22,7 @@ judges' desk and nobody has to check their phone.
 - [Modes](#modes)
 - [What the display shows](#what-the-display-shows)
 - [Hardware](#hardware)
+- [Ulanzi TC002 (in development)](#ulanzi-tc002-in-development)
 - [Installation](#installation)
 - [First setup](#first-setup)
 - [Configuration](#configuration)
@@ -167,6 +168,77 @@ clock remembers the mode and returns to it after a restart or power-off. The mod
 [Modes](#modes).
 
 <img src="docs/img/buttons.jpg" alt="Top of the TC001 with the left, middle and right buttons labelled" width="800">
+
+## Ulanzi TC002 (in development)
+
+BCP Clock is being ported to the **Ulanzi TC002**, the larger successor of the TC001 with a 52×16 pixel
+display. On the TC002 it does not replace the original firmware: it runs as an extra app named **BCP** next to
+the clock's own apps (clock, weather, pomodoro, scoreboard…), which all keep working.
+
+> [!WARNING]
+> There is no installer for the TC002 yet. Installing it today needs developer tools and changes a system
+> partition of the clock (see [docs/tc002.md](docs/tc002.md)). This section describes how the TC002 version is
+> used, so you know what to expect before you buy a TC002 for BCP Clock.
+
+Only BCP mode is available on the TC002 so far; the offline mode and the chess clock follow.
+
+### Controls of the TC002
+
+The TC002 has a red **knob** (turn it, or push it like a button) and three buttons on top: **−**, **middle**
+and **+**.
+
+The knob always belongs to the clock's own menu, which has two levels:
+
+| Level | How you recognise it | Turning the knob | Short knob press |
+|---|---|---|---|
+| Menus | Dots on the right edge of the display | Switches between the menus (e.g. Tools) | Enters the shown menu |
+| Apps of a menu | No dots | Switches between the apps of the menu | Goes back to the menus |
+
+Outside an app, the buttons belong to the clock: **−/+** change the volume (hold them to change the
+brightness), the **middle** button switches the clock's BUSY mode on and off.
+
+To use the buttons of an app, you **enter** it:
+
+1. Turn the knob until **BCP** is on the display. BCP sits on the menu level, so the dots are shown on the
+   right edge.
+2. **Press the knob briefly**: the dots disappear. A long press while the dots are shown does nothing (and
+   makes no sound).
+3. **Hold the knob for about half a second** to enter BCP. From now on −, middle and + control BCP Clock
+   (and no longer change the volume).
+4. **Hold the knob again** to leave BCP; the buttons belong to the clock again.
+
+The display does not show whether you are inside an app, but the sound does (if the volume is not
+zero):
+
+| Knob | Sound |
+|---|---|
+| Short press | A click like a camera shutter |
+| Long press that enters or leaves an app | A "bloop" |
+| Long press on the menu level (dots shown) | No sound, nothing happens |
+
+Inside BCP, −/+ also no longer show the volume bar.
+
+### Buttons inside BCP
+
+The buttons work like the TC001 buttons (see [Buttons](#buttons)); − is the left button and + the right one.
+
+| Button | BCP mode |
+|---|---|
+| + | Refreshes the data from BCP immediately |
+| Middle, hold for 1 second | Opens the configuration page for 5 minutes and scrolls its address |
+
+### Setup on the TC002
+
+1. Connect the TC002 to your WiFi with the Ulanzi app, as described in its manual; BCP Clock uses the
+   clock's own WiFi connection.
+2. After the clock is switched on, BCP Clock opens its **configuration page for 5 minutes** and scrolls
+   **`Config page http://<IP>:8080`** once. Open that address from a device in the same network. Switching
+   the clock off and on again opens the page again.
+3. Paste the event (URL or ID) and press Save, as in [First setup](#first-setup).
+
+While no event is set, or the event is invalid, the page stays open and the display repeats
+`Invalid event ID` and the address. Later you can also open the page from inside BCP by holding the middle
+button.
 
 ## Installation
 
@@ -361,7 +433,8 @@ connected, the commit is stopped; `SKIP_DEVICE_TESTS=1 git commit` skips them. T
 
 Planned features and known tasks are tracked in [TODO.md](TODO.md). Highlights:
 
-- support for the Ulanzi TC002 (larger display, both chess clock players at once)
+- support for the Ulanzi TC002 (larger display, both chess clock players at once): BCP mode runs, see
+  [Ulanzi TC002 (in development)](#ulanzi-tc002-in-development)
 
 ## History
 
