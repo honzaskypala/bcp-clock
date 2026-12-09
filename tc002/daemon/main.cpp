@@ -18,6 +18,8 @@
 #include <ifaddrs.h>
 #include <netinet/in.h>
 #include <policy.h>
+#include <atomic>
+#include <pthread.h>
 #include <string>
 #include <unistd.h>
 #include "frameoutput.h"
@@ -121,6 +123,46 @@ static CountdownDisplay eventCountdown() {
     return c;
 }
 
+// ---- BCP refresh in its own thread ----
+
+// One BCPEvent.refreshData() (HTTPS, ~1 s) in a thread so the display keeps moving; while it runs, only that
+// thread touches BCPEvent
+class Refresher {
+public:
+    bool isRunning() const { return running_; }
+    bool isDone() const { return done_; }
+    bool isOk() const { return ok_; }
+
+    bool start() {
+        done_ = false;
+        pthread_attr_t attr;
+        pthread_attr_init(&attr);
+        pthread_attr_setstacksize(&attr, 512 * 1024);  // TLS handshake and JSON parsing; musl gives 128 KB
+        running_ = pthread_create(&thread_, &attr, run, this) == 0;
+        pthread_attr_destroy(&attr);
+        return running_;
+    }
+
+    void join() {
+        if (!running_) return;
+        pthread_join(thread_, nullptr);
+        running_ = false;
+    }
+
+private:
+    pthread_t thread_;
+    bool running_ = false;
+    std::atomic<bool> done_{false};
+    bool ok_ = false;  // read after join()
+
+    static void* run(void* self) {
+        Refresher* r = static_cast<Refresher*>(self);
+        r->ok_ = BCPEvent.refreshData();
+        r->done_ = true;
+        return nullptr;
+    }
+};
+
 // Decision of what to show after a refresh, as the BCP mode of the TC001 (lib/core/policy)
 static void updateScreen(Tc002Screen& screen, DisplayMemory& memory) {
     DisplayInputs in;
@@ -186,9 +228,17 @@ static int runEvent(const char* host) {
     DisplayMemory memory;
     unsigned long refreshedAt = 0;
     bool refreshNow = true;
+    Refresher refresher;
     while (!stopRequested) {
         Config.handleClient();
-        if (Config.configUpdated) {
+        bool refreshing = refresher.isRunning();
+        if (refreshing && refresher.isDone()) {
+            refresher.join();
+            refreshing = false;
+            logLine("refresh: status %d%s", BCPEvent.lastStatus(), refresher.isOk() ? "" : " (failed)");
+            updateScreen(screen, memory);
+        }
+        if (!refreshing && Config.configUpdated) {
             Config.configUpdated = false;
             if (Config.eventId() != BCPEvent.fullId()) {
                 logLine("event ID changed");
@@ -198,13 +248,11 @@ static int runEvent(const char* host) {
                 screen.updateCountdown(eventCountdown());  // thresholds
             }
         }
-        if (refreshNow || millis() - refreshedAt >= REFRESH_MS) {
+        if (!refreshing && (refreshNow || millis() - refreshedAt >= REFRESH_MS)) {
             refreshNow = false;
             refreshedAt = millis();
-            bool ok = BCPEvent.refreshData();
-            logLine("refresh: status %d%s", BCPEvent.lastStatus(), ok ? "" : " (failed)");
-            updateScreen(screen, memory);
-        } else if (screen.redrawRequested) {
+            if (!refresher.start()) logLine("refresh thread not started");
+        } else if (!refreshing && screen.redrawRequested) {
             updateScreen(screen, memory);  // config page address scrolled once
         }
         if (configPageOpen != Config.isConfigServerRunning()) {
@@ -217,6 +265,7 @@ static int runEvent(const char* host) {
         trimLog();
         usleep(20000);
     }
+    refresher.join();
     logLine("stopping");
     Config.stopConfigServer();
     output->remove();
