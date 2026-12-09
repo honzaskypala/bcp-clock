@@ -39,7 +39,7 @@ say "native tests passed: $(grep -E 'test cases' "$LOGDIR/native.log" | tr -d '=
 
 # ---- Build configurations: every feature combination must compile ----
 
-if staged '^(src/|lib/|configs/|platformio\.ini$)'; then
+if staged '^(devices/tc001/|lib/|configs/|platformio\.ini$)'; then
     say "building all build configurations (tools/build_configs.sh)"
     if ! sh tools/build_configs.sh > "$LOGDIR/configs.log" 2>&1; then
         grep -E "FAILED|error" "$LOGDIR/configs.log" | sed 's/^/    /'
@@ -52,11 +52,11 @@ fi
 # ---- Tests on the TC001: only suites related to the staged files ----
 
 SUITES=""
-staged '^(lib/gfx/|test/device/test_gfx/|platformio\.ini$|configs/tc001\.ini$)' && SUITES="$SUITES device/test_gfx"
-staged '^(lib/config/|lib/core/(bcpparse|textutil)\.|test/device/test_platform/|platformio\.ini$|configs/tc001\.ini$)' && SUITES="$SUITES device/test_platform"
+staged '^(lib/gfx/|test/tc001/test_gfx/|platformio\.ini$|configs/tc001\.ini$)' && SUITES="$SUITES tc001/test_gfx"
+staged '^(lib/config/|lib/core/(bcpparse|textutil)\.|test/tc001/test_platform/|platformio\.ini$|configs/tc001\.ini$)' && SUITES="$SUITES tc001/test_platform"
 
 # code no automated test covers: remind to check it on the device
-UNCOVERED=$(echo "$STAGED" | grep -E '^(src/|lib/hw/|lib/wifimgr/|lib/bcp/|lib/config/)')
+UNCOVERED=$(echo "$STAGED" | grep -E '^(devices/tc001/|lib/hw/|lib/bcp/|lib/config/)')
 if [ -n "$UNCOVERED" ]; then
     say "note: not (fully) covered by automated tests, verify with the dev build on the device:"
     echo "$UNCOVERED" | sed 's/^/    /'

@@ -15,7 +15,7 @@ endif()
 set(BCP_VERSION "dev" CACHE STRING "Version string of the daemon")
 option(BCP_TESTS "Build the lib/core unit tests against the Arduino shim" ON)
 
-set(REPO_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
+set(REPO_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 
 # ---- Dependencies ----
 

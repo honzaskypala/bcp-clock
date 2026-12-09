@@ -13,7 +13,7 @@ STOCK=$1
 OUT=$2
 WORK=${3:-${TMPDIR:-/tmp}/tc002-res}
 REPO=$(cd "$(dirname "$0")/.." && pwd)
-SRC=$REPO/tc002/bootstrap
+SRC=$REPO/devices/tc002/bootstrap
 LIMIT=$((8 * 1024 * 1024))
 TARGET="-target arm-linux-gnueabihf.2.30 -mcpu=cortex_a7"
 

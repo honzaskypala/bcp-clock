@@ -6,7 +6,7 @@
 - All development code is inside `#ifdef BCP_DEV`; the production build must stay byte-identical without it.
 - Debug output (`DEV_LOG("Module", msg)` from `lib/devlog/devlog.h`, printed to `Serial`) exists only in the dev
   build; in production the macro emits no code or strings.
-- Serial command console (`src/devconsole.cpp`, called from `loop()`), 9600 baud, one command per line,
+- Serial command console (`devices/tc001/src/devconsole.cpp`, called from `loop()`), 9600 baud, one command per line,
   each response ends with `[Console] done`. `help` lists commands: `status` (incl. the mode, the offline countdown and the chess clock), `screen` (ASCII dump of the
   matrix: `.` off, `:` dim, letters = colour), `left`, `right`, `mid` (short press), `midlong` (long press, config page),
   `refresh` (BCP data now), `timeshift <sec>`, `beep yellow|red` (play a threshold signal),
@@ -26,18 +26,18 @@
 
 ## Tests
 - Tests (PlatformIO Unity): `test/native/` runs on the host (env `native`, Arduino `String` from
-  ArduinoFake, only `lib/core` and `lib/webui` are compiled), `test/device/` runs on the TC001. Device
+  ArduinoFake, only `lib/core` and `lib/webui` are compiled), `test/tc001/` runs on the TC001. Device
   tests replace the firmware: stop devmon before, flash production (or dev) again right after every run
   (the test firmware leaves the display frozen). Every device test `setup()` must start by silencing the
   buzzer (see "Every TC001 firmware: silence the buzzer first" in CLAUDE.md). Running both
   device suites in one `pio test` call sometimes fails to upload the second one; run it again with
-  `-f device/<suite>`. Unity on the ESP32 has no 64-bit asserts. Logic that needs tests belongs to
+  `-f tc001/<suite>`. Unity on the ESP32 has no 64-bit asserts. Logic that needs tests belongs to
   `lib/core` (no ESP-only includes). Display, WiFi, portal, config server and buttons are verified on the
   device with the dev console.
 - `tools/build_configs.sh` builds every env of every `configs/*.ini` (logs in `.pio/configs/`), so a feature
   combination that does not compile is found; device tests run with the release config (`pio test -e tc001`).
 - Git pre-commit hook `tools/git-hooks/pre-commit` (enable per clone: `git config core.hooksPath tools/git-hooks`):
-  native tests always; `tools/build_configs.sh` when `src/`, `lib/`, `configs/` or `platformio.ini` is staged;
+  native tests always; `tools/build_configs.sh` when `devices/tc001/src/`, `lib/`, `configs/` or `platformio.ini` is staged;
   TC001 suites only for related staged files (`lib/gfx/` → `test_gfx`; `lib/config/`,
   `lib/core/bcpparse.*`, `lib/core/textutil.*` → `test_platform`; `platformio.ini`, `configs/tc001.ini` → both), with upload
   retries, then production is flashed back. Blocks the commit if the TC001 is needed but missing or devmon

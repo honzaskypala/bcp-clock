@@ -12,7 +12,7 @@ set -eu
 DEVICE=$1:5555
 cd "$(dirname "$0")/.."
 
-cmake -S tc002 -B .pio/tc002/arm -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/zig-armv7.cmake >/dev/null
+cmake -S devices/tc002 -B .pio/tc002/arm -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/zig-armv7.cmake >/dev/null
 cmake --build .pio/tc002/arm --target bcpd
 
 adb connect "$DEVICE" >/dev/null

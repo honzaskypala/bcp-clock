@@ -342,7 +342,7 @@ The program `bcpd` is built with CMake: for the computer (to run the tests) and,
 [zig](https://ziglang.org/) as the cross compiler, as a static ARMv7 program for the clock.
 
 ```sh
-cmake -S tc002 -B .pio/tc002/host -G Ninja && cmake --build .pio/tc002/host   # computer, with tests
+cmake -S devices/tc002 -B .pio/tc002/host -G Ninja && cmake --build .pio/tc002/host   # computer, with tests
 sh tools/tc002_deploy.sh <IP of the clock>                                      # build for the clock, install, restart
 ```
 
@@ -441,22 +441,25 @@ in the data partition of the clock.
 
 ### Project structure
 
+Shared code is in `lib/`, the code of each device in `devices/<device>/`.
+
 | Path | Contents |
 |---|---|
-| `src/main.cpp` | TC001 main loop: modes, buttons, mode switching |
-| `src/bcpmode.*` | TC001 BCP mode: data refresh, display state decisions |
-| `src/offlinemode.*` | TC001 offline mode: countdown controlled by the buttons |
-| `src/chessmode.*` | TC001 chess clock mode |
+| `devices/tc001/src/main.cpp` | TC001 main loop: modes, buttons, mode switching |
+| `devices/tc001/src/bcpmode.*` | TC001 BCP mode: data refresh, display state decisions |
+| `devices/tc001/src/offlinemode.*` | TC001 offline mode: countdown controlled by the buttons |
+| `devices/tc001/src/chessmode.*` | TC001 chess clock mode |
 | `lib/bcp/` | Best Coast Pairings API client (both devices) |
-| `lib/hw/` | Hardware abstraction and the TC001 implementation (matrix, buttons, display task) |
+| `lib/hw/` | Hardware abstraction (`Hw` interface) |
+| `devices/tc001/lib/tc001/` | TC001 implementation of the hardware abstraction (matrix, buttons, display task) |
 | `lib/config/` | Settings storage and the configuration web server (both devices) |
-| `lib/wifimgr/` | TC001 WiFi manager with captive portal, NTP and RTC time synchronisation |
+| `devices/tc001/lib/wifimgr/` | TC001 WiFi manager with captive portal, NTP and RTC time synchronisation |
 | `lib/gfx/` | Graphics helpers on top of Adafruit GFX: scrolling text, progress indicator, UTF-8 fonts |
 | `lib/core/` | Hardware independent logic: parsing of the BCP data, countdown text and colours, round indicator, display decisions, offline countdown, chess clock |
 | `lib/features/` | Build features (`buildfeatures.h`): checks of the feature switches of a build |
 | `configs/` | TC001 build configurations: which features a build contains |
-| `tc002/` | TC002: the program `bcpd` (`daemon/`), its fonts (`fonts/`), the start-up library (`bootstrap/`), the Arduino layer for Linux (`arduino/`) |
-| `test/` | Unit tests: `native/` run on the computer, `device/` run on the TC001 |
+| `devices/tc002/` | TC002: the program `bcpd` (`daemon/`), its fonts (`fonts/`), the start-up library (`bootstrap/`), the Arduino layer for Linux (`arduino/`) |
+| `test/` | Unit tests: `native/` run on the computer, `tc001/` run on the TC001 |
 
 ## Testing
 

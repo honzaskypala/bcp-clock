@@ -7,7 +7,7 @@
 #include <config.h>
 #include <time.h>
 
-// The same keys and data as the TC001 (src/offlinemode.cpp, src/chessmode.cpp)
+// The same keys and data as the TC001 (devices/tc001/src/offlinemode.cpp, chessmode.cpp)
 static const char* OFFLINE_STATE_KEY = "offline";
 static const char* CHESS_STATE_KEY = "chess";
 

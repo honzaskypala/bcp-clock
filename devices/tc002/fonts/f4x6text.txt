@@ -1,4 +1,4 @@
-// F4x6Text: texts on the TC002 display (event name, "Round N"); generated into tc002/daemon/f4x6text.h by
+// F4x6Text: texts on the TC002 display (event name, "Round N"); generated into devices/tc002/daemon/f4x6text.h by
 // tools/tc002_fontgen.py (format described there). Capitals 6 rows (rows -6..-1), small letters 4 rows,
 // ascenders 2 rows, descenders 2 rows (rows 0..1), accents above with one empty row between.
 // (c) 2025 Honza Skýpala

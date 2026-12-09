@@ -10,7 +10,7 @@ A build of BCP-clock contains a chosen set of features. The choice is a **build 
   dev env (`-D BCP_DEV`) with the same features, e.g. `tc001` / `tc001-dev`.
 - `lib/features/buildfeatures.h` fails the build (`#error`) when a feature is not defined (a missing or misspelled
   switch) or a dependency is not met. Code includes it and tests features with `#if BCP_FEATURE_X`, never `#ifdef`.
-- `#if` is used only where a feature is wired in (`src/`, `lib/hw`, `lib/config`). Unused code in `lib/core` is not
+- `#if` is used only where a feature is wired in (`devices/tc001/`, `lib/hw`, `lib/config`). Unused code in `lib/core` is not
   guarded: the linker drops what is not referenced (`--gc-sections`), and the host tests test all of it.
 - A disabled feature disappears completely: its function, its status indicators and icons, its part of the
   configuration page and its dev console commands.
@@ -34,13 +34,13 @@ A build of BCP-clock contains a chosen set of features. The choice is a **build 
 | `BCP_FEATURE_MDNS` | Config page at `http://<hostname>.local` | `WIFIMGR` |
 | `BCP_FEATURE_BATTERY` | Battery voltage monitoring: low battery status pixel and icon, dev console `battery`, `battlog` | – |
 | `BCP_FEATURE_CONNECTION_MONITOR` | WiFi / BCP status pixels and icons, reboot after 5 consecutive failed refreshes, dev console connection status | `BCP_MODE_BCP` |
-| `BCP_MODE_OFFLINE` | Offline mode (`src/offlinemode.*`): round length on the config page, state in NVS `state/offline`, dev console `offline` status line | – |
-| `BCP_MODE_CHESS` | Chess clock (`src/chessmode.*`): round length on the config page, state in NVS `state/chess`, dev console `chess` status line | – |
+| `BCP_MODE_OFFLINE` | Offline mode (`devices/tc001/src/offlinemode.*`): round length on the config page, state in NVS `state/offline`, dev console `offline` status line | – |
+| `BCP_MODE_CHESS` | Chess clock (`devices/tc001/src/chessmode.*`): round length on the config page, state in NVS `state/chess`, dev console `chess` status line | – |
 | `BCP_FEATURE_BRIGHTNESS` | Display brightness 10–100 % (step 10) on the config page (section Display), stored in NVS (`config/bright`), applied at startup and after a save | – |
-| `BCP_MODE_BCP` | BCP mode (`src/bcpmode.*`, `lib/bcp`): event field on the config page, event name / round / countdown with the round indicator, dev console `refresh`, `fake`, `bcpfail`, `wififail` and the event status | `WIFIMGR` |
+| `BCP_MODE_BCP` | BCP mode (`devices/tc001/src/bcpmode.*`, `lib/bcp`): event field on the config page, event name / round / countdown with the round indicator, dev console `refresh`, `fake`, `bcpfail`, `wififail` and the event status | `WIFIMGR` |
 
 A build needs at least one mode (`BCP_MODE_*`), the build fails otherwise. Modes are switched by a short press of
-the middle button in the order of `modes[]` in `src/main.cpp`; a new mode also needs its `ModeId`
+the middle button in the order of `modes[]` in `devices/tc001/src/main.cpp`; a new mode also needs its `ModeId`
 (`lib/core/modeid.h`).
 
 ## Adding a feature
