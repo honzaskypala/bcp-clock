@@ -16,7 +16,9 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 - [ ] TC002: acoustic signals at the thresholds (the setting has no effect on the TC002 yet)
 - [ ] TC002: a visible sign on the display while our app is entered (the stock UI shows none)
 - [ ] `lib/gfx`: `GFXanimation::step()`/`draw()` are declared but never defined (pure virtual intended?); links only with optimisation and without RTTI
-- [ ] Autostart: back up mtd3, repack `res` with a bootstrap library that starts our daemon and then the stock `libzkgui.so`; test recovery; reinstall after official OTA updates
+- [ ] TC002: recovery test (reset key / zkdaemon recovery reflash the older `res`); reinstall after official OTA updates
+- [ ] TC002: installer for end users (today developer tools, adb and flashing `res`)
+- [ ] TC002: AWTRIX NG test on the device (overwrites `res` and the bootstrap; ask first)
 
 ## GFX related
 - [ ] add negative chars to the font, eg. 🅽
@@ -38,6 +40,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [Docs] docs/tc002.md revised: "Ulanzi TC002" with a status summary and code map, shared code section for the current `lib/` reuse, stale headings and `bcpd --run` fixed, open issues list; TODO TC002 items updated
 - [x] [Docs] CLAUDE.md describes BCP Clock as software for pixel clocks with a table of supported devices (TC001 released, TC002 in development), TC002 build/deploy/log notes and invariants; MicroPython history dropped (stays in README)
 - [x] [TC002] [Bug] Config page did not load after its first 5 minutes: the `logcat` child of `bcpd` inherited the listening socket (and the PID file lock), so a restarted config server failed with "Address in use"; the child now closes all inherited descriptors
 - [x] [TC002] [Refactor] `Hw` implementation for 52x16 on top of `Tc002Screen` so the TC001 modes run on the TC002: modes moved to `lib/modes/` (`modelist.h` = `modes[]` of the build), shared by both devices; `Tc002Hw` (`devices/tc002/daemon/tc002hw.*`) with a display thread (keys, stock log, screen, frames), knob short press = `BUTTON_MODE`; `bcpd` uses the shared modes, `timermodes.*` and its own BCP logic removed; `Hw::reconnect()` replaces `WiFi` calls in the BCP mode; `bcpd` built with `BCP_DEV` (debug lines in its log). No status overlay on the TC002 (no connection monitor there). TC001 +96 B flash, RAM unchanged
