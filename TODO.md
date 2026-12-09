@@ -14,8 +14,8 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 - [ ] TLS certificate verification of the BCP API on both TC001 and TC002 (both call `setInsecure()` now)
 - [ ] `Hw` implementation for 52x16 on top of `Tc002Screen` (buttons, messages, status overlay) so `src/` modes run on the TC002
 - [ ] TC002: colours tuned for the TC002 panel (now the TC001 values); higher-resolution fonts
-- [ ] TC002: event name and "Round N" in F4x6 1x (better readable from a distance); config page and mode names stay F3x5
 - [ ] README for more devices: "A tournament round timer for pixel clocks", a "Supported devices" section, a subsection per device in the chapters where they differ
+- [ ] TC002: event name and "Round N" in F4x6 1x (better readable from a distance); config page and mode names stay F3x5
 - [ ] TC002: acoustic signals at the thresholds (the setting has no effect on the TC002 yet)
 - [ ] TC002: a visible sign on the display while our app is entered (the stock UI shows none)
 - [ ] `lib/gfx`: `GFXanimation::step()`/`draw()` are declared but never defined (pure virtual intended?); links only with optimisation and without RTTI
@@ -41,6 +41,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] [Bugfix] Arduino shim `Print::write(buffer, size)` stopped at the first byte a sink returned 0 for, as UTF8canvas16 does inside a UTF-8 sequence: texts on the TC002 were cut at their first non-ASCII character; now every byte is written, as the ESP32 core
 - [x] [TC002] [Feature] Countdown font F7x12 (`tc002/daemon/f7x12.h`, own design: digits 7×12 px, 2 px strokes, fixed width) instead of F4x6 scaled 2×; 2 px around the colon for mm:ss, 1 px for h:mm:ss so it fits the 52 px width
 - [x] [TC002] [Feature] `bcpd`: offline mode and chess clock of the TC001 (`tc002/daemon/timermodes.*` over `lib/core`, state and mode saved); inside our app a short knob press switches BCP → offline → chess clock, the middle button no longer switches the mode; mode name for 5 s; the countdown sits in the middle of the height without a round indicator, the chess clock bar at the edge; `AppFocus` tracks the stock UI level, so a long knob press on the menu level no longer counts as entering; README TC002 buttons per mode
 - [x] [TC002] [Feature] `bcpd`: −/middle/+ act as on the TC001 while the user has entered our app in the stock UI (long knob press); entering derived from the stock UI log (`logcat`, `tc002/daemon/stocklog.*`) and the knob (`lib/core/appfocus`, native tests); + = refresh, long middle = config page; the knob stays with the stock UI (the 3 s knob press is gone)

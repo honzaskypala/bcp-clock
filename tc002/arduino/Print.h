@@ -13,9 +13,11 @@ class Print {
 public:
     virtual ~Print() = default;
     virtual size_t write(uint8_t c) = 0;
+    // Writes every byte, as the ESP32 core: a sink returns 0 for a byte it only stores (UTF8canvas16 inside a
+    // UTF-8 sequence), stopping there would cut the text at its first non-ASCII character
     virtual size_t write(const uint8_t* buffer, size_t size) {
         size_t n = 0;
-        while (n < size && write(buffer[n])) n++;
+        for (size_t i = 0; i < size; i++) n += write(buffer[i]);
         return n;
     }
     size_t write(const char* s) { return s ? write(reinterpret_cast<const uint8_t*>(s), strlen(s)) : 0; }
