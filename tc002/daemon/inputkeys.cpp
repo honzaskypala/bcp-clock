@@ -15,7 +15,7 @@
 #include <unistd.h>
 
 static const char* KEYS_DEVICE_NAME = "soc:gpio_keys_1";
-static const unsigned short KNOB_KEY = KEY_UP;
+static const unsigned short KEY_CODES[TC002_KEY_COUNT] = {KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT};  // see Tc002Key
 
 // The event device with the given name, opened non-blocking; -1 if there is none
 static int openInputDevice(const char* name) {
@@ -39,29 +39,29 @@ static int openInputDevice(const char* name) {
     return found;
 }
 
-KnobButton::KnobButton() : fd_(openInputDevice(KEYS_DEVICE_NAME)) {}
+Tc002Keys::Tc002Keys() : fd_(openInputDevice(KEYS_DEVICE_NAME)) {}
 
-KnobButton::~KnobButton() {
+Tc002Keys::~Tc002Keys() {
     if (fd_ >= 0) close(fd_);
 }
 
-bool KnobButton::isPressed() {
+void Tc002Keys::update() {
     struct input_event events[16];
     ssize_t n;
     while (fd_ >= 0 && (n = read(fd_, events, sizeof(events))) > 0) {
         for (size_t i = 0; i < n / sizeof(events[0]); i++) {
-            if (events[i].type == EV_KEY && events[i].code == KNOB_KEY) {
-                pressed_ = events[i].value != 0;  // 1 down, 2 autorepeat, 0 up
+            if (events[i].type != EV_KEY) continue;
+            for (int k = 0; k < TC002_KEY_COUNT; k++) {
+                if (events[i].code == KEY_CODES[k]) pressed_[k] = events[i].value != 0;  // 1 down, 2 repeat, 0 up
             }
         }
     }
-    return pressed_;
 }
 
 #else  // no input devices on the computer the daemon is developed on
 
-KnobButton::KnobButton() {}
-KnobButton::~KnobButton() {}
-bool KnobButton::isPressed() { return false; }
+Tc002Keys::Tc002Keys() {}
+Tc002Keys::~Tc002Keys() {}
+void Tc002Keys::update() {}
 
 #endif

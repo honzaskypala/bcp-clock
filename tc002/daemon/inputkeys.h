@@ -4,18 +4,25 @@
 
 #pragma once
 
-// The knob push of the TC002 (KEY_UP of "soc:gpio_keys_1"); left = KEY_DOWN, right = KEY_RIGHT are not used
-class KnobButton {
-public:
-    KnobButton();
-    ~KnobButton();
+enum Tc002Key {
+    TC002_KEY_KNOB,    // knob push (KEY_UP)
+    TC002_KEY_MINUS,   // − (KEY_DOWN), the left button
+    TC002_KEY_MIDDLE,  // middle button (KEY_LEFT)
+    TC002_KEY_PLUS,    // + (KEY_RIGHT), the right button
+    TC002_KEY_COUNT
+};
 
-    // Current level; reads the pending events without blocking. Always false without the device (e.g. on a
-    // computer)
-    bool isPressed();
-    bool isAvailable() const { return fd_ >= 0; }
+class Tc002Keys {
+public:
+    Tc002Keys();
+    ~Tc002Keys();
+
+    // Reads the pending events without blocking; then isPressed() gives the current levels
+    void update();
+    bool isPressed(Tc002Key key) const { return pressed_[key]; }
+    bool isAvailable() const { return fd_ >= 0; }  // false without the device (e.g. on a computer)
 
 private:
     int fd_ = -1;
-    bool pressed_ = false;
+    bool pressed_[TC002_KEY_COUNT] = {};
 };

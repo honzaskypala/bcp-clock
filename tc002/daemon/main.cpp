@@ -25,6 +25,8 @@
 #include <buttons.h>
 #include "frameoutput.h"
 #include "inputkeys.h"
+#include "stocklog.h"
+#include <appfocus.h>
 #include "screen.h"
 
 #ifndef BCP_VERSION
@@ -57,7 +59,6 @@ static int fetchEvent(const char* eventId) {
 // ---- BCP mode on the display ----
 
 static const unsigned long REFRESH_MS = 60000;
-static const unsigned long KNOB_LONG_PRESS_MS = 3000;  // longer than the TC001 Mid: the stock UI gets the press too
 static volatile sig_atomic_t stopRequested = 0;
 static void trimLog();
 
@@ -203,8 +204,9 @@ static void updateScreen(Tc002Screen& screen, DisplayMemory& memory) {
 }
 
 // Shows the configured event on the clock at host until SIGTERM/SIGINT: BCP refresh every minute, frames pushed
-// when they change. The config page runs for 5 minutes after the start and after a long knob press (its address
-// scrolls once), and with no timeout while the event ID is invalid.
+// when they change. The config page runs for 5 minutes after the start and after a long middle press (its address
+// scrolls once), and with no timeout while the event ID is invalid. The buttons act as on the TC001 only while
+// the user has entered our app in the stock UI (long knob press on it; the knob stays with the stock UI).
 // After a boot it first waits for the display firmware, a network address and a set clock.
 static int runEvent(const char* host) {
     std::unique_ptr<FrameOutput> output;
@@ -232,9 +234,15 @@ static int runEvent(const char* host) {
     unsigned long refreshedAt = 0;
     bool refreshNow = true;
     Refresher refresher;
-    KnobButton knob;  // long press: config page for 5 minutes, as the long Mid press on the TC001
-    PressDetector knobPress(knob.isPressed(), KNOB_LONG_PRESS_MS);
-    if (!knob.isAvailable()) logLine("no buttons (input device not found)");
+    Tc002Keys keys;
+    keys.update();
+    if (!keys.isAvailable()) logLine("no buttons (input device not found)");
+    StockLog stockLog("bcp");
+    AppFocus focus;
+    PressDetector knobPress(keys.isPressed(TC002_KEY_KNOB), KNOB_LONG_PRESS_MS);
+    PressDetector minusPress(keys.isPressed(TC002_KEY_MINUS));
+    PressDetector middlePress(keys.isPressed(TC002_KEY_MIDDLE));  // long = MID_LONG_PRESS_MS, as the TC001
+    PressDetector plusPress(keys.isPressed(TC002_KEY_PLUS));
     while (!stopRequested) {
         Config.handleClient();
         bool refreshing = refresher.isRunning();
@@ -261,11 +269,34 @@ static int runEvent(const char* host) {
         } else if (!refreshing && screen.redrawRequested) {
             updateScreen(screen, memory);  // config page address scrolled once
         }
-        if (knobPress.update(knob.isPressed(), millis()) == PRESS_LONG && screen.state() != DISPLAY_CONFIG_REQUIRED) {
-            // with an invalid event ID the page already runs with no timeout and its address loops
-            Config.startConfigServer();
-            screen.showConfigPage(nullptr, configPageUrl());
-            logLine("knob long press: config page for 5 minutes");
+        // ---- Buttons ----
+        unsigned long now = millis();
+        bool wasEntered = focus.isEntered();
+        bool wasShown = focus.isShown();
+        for (StockLogEvent e = stockLog.next(); e != STOCK_LOG_NONE; e = stockLog.next()) {
+            if (e == STOCK_LOG_APP_SHOWN) focus.onOurAppShown();
+            if (e == STOCK_LOG_APP_HIDDEN) focus.onOurAppHidden(now);
+            if (e == STOCK_LOG_VOLUME) focus.onVolumeLogged();
+        }
+        keys.update();
+        if (knobPress.update(keys.isPressed(TC002_KEY_KNOB), now) == PRESS_LONG) focus.onKnobLongPress(now);
+        if (focus.isShown() != wasShown) logLine("our app %s", focus.isShown() ? "shown" : "hidden");
+        if (focus.isEntered() != wasEntered) logLine("%s our app", focus.isEntered() ? "entered" : "left");
+        ButtonEvent button = BUTTON_NONE;
+        if (minusPress.update(keys.isPressed(TC002_KEY_MINUS), now) == PRESS_DOWN) button = BUTTON_LEFT;
+        if (plusPress.update(keys.isPressed(TC002_KEY_PLUS), now) == PRESS_DOWN) button = BUTTON_RIGHT;
+        PressKind middle = middlePress.update(keys.isPressed(TC002_KEY_MIDDLE), now);
+        if (middle == PRESS_SHORT) button = BUTTON_MID_SHORT;
+        if (middle == PRESS_LONG) button = BUTTON_MID_LONG;
+        if (button != BUTTON_NONE && focus.isEntered()) {
+            if (button == BUTTON_RIGHT) {
+                refreshNow = true;  // as BcpMode on the TC001
+            } else if (button == BUTTON_MID_LONG && screen.state() != DISPLAY_CONFIG_REQUIRED) {
+                // with an invalid event ID the page already runs with no timeout and its address loops
+                Config.startConfigServer();
+                screen.showConfigPage(nullptr, configPageUrl());
+                logLine("middle long press: config page for 5 minutes");
+            }
         }
         if (configPageOpen != Config.isConfigServerRunning()) {
             configPageOpen = !configPageOpen;
