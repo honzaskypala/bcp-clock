@@ -19,6 +19,7 @@ static const uint16_t COLOR_DEEPSKYBLUE = 0x05FF;    // (0, 191, 255)
 static const uint16_t COLOR_DARKGRAY = 0x10A2;       // (20, 20, 20)
 
 static const unsigned long SCROLL_STEP_MS = 100;     // as the TC001
+static const uint16_t ONCE_RPAD = 8;                 // a text scrolled once must clear behind it, as the TC001
 static const int TEXT_BASELINE = 10;                 // 5 px font 1x: rows 5..9
 static const int COUNTDOWN_BASELINE = 12;            // 12 px high countdown: rows 0..11
 static const int ROUND_INDICATOR_Y = 14;             // rows 14..15
@@ -111,7 +112,7 @@ void Tc002Screen::drawRoundIndicator(int currentRound, int totalRounds) {
 void Tc002Screen::startScrolling(const char* text, uint16_t color, bool loop) {
     canvas_.fillScreen(COLOR_BLACK);
     scrollingText_.reset(new ScrollingText(&canvas_, text, 0, TEXT_BASELINE, &F3x5[0], true, color,
-                                           FRAME_WIDTH, DEFAULT_RPAD, loop));
+                                           FRAME_WIDTH, loop ? DEFAULT_RPAD : ONCE_RPAD, loop));
     scrollStepAt_ = 0;
     changed_ = true;
 }

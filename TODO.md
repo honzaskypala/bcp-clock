@@ -14,7 +14,6 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 - [ ] TLS certificate verification of the BCP API on both TC001 and TC002 (both call `setInsecure()` now)
 - [ ] `Hw` implementation for 52x16 on top of `Tc002Screen` (buttons, messages, status overlay) so `src/` modes run on the TC002
 - [ ] TC002: colours tuned for the TC002 panel (now the TC001 values); higher-resolution fonts
-- [ ] TC002: open the config page by a button read from `/dev/input` (the stock firmware reports no buttons; now 5 minutes after the start)
 - [ ] `lib/gfx`: `GFXanimation::step()`/`draw()` are declared but never defined (pure virtual intended?); links only with optimisation and without RTTI
 - [ ] Autostart: back up mtd3, repack `res` with a bootstrap library that starts our daemon and then the stock `libzkgui.so`; test recovery; reinstall after official OTA updates
 
@@ -38,6 +37,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] [Feature] `bcpd`: long knob press (3 s) opens the config page for 5 minutes and scrolls its address, read from `/dev/input` next to the stock UI (`tc002/daemon/inputkeys.*`, `PressDetector` from `lib/core`); buttons and knob mapped in docs/tc002.md "Buttons and knob"; a text scrolled once clears behind it (right padding 8 as on the TC001, before a lit bar stayed after the address)
 - [x] [TC002] [Bugfix] `bcpd`: BCP refresh in its own thread (pthread, 512 KB stack), the display loop keeps running; before, the ~1 s refresh every minute stopped the scrolling text, which then caught up fast
 - [x] [TC002] [Feature] Daemon phase 5: `bcpd --from-bootstrap` (detached, log in `/tmp/bcpd.log` trimmed over 256 KB, single instance via `/tmp/bcpd.pid`, waits for the display firmware, network and clock, clean stop on SIGTERM removes the app); `tools/tc002_deploy.sh` builds, installs to `/data/bcp` and restarts it; installed on our TC002, starts at boot (3 s, ready ~11 s); docs/tc002.md "Deploy and autostart"
 - [x] [TC002] [Feature] Daemon phase 4: `lib/config` unchanged over shims (`Preferences` in `$BCP_DATA_DIR/settings.json`, default `/data/bcp`, atomic writes; own small `WebServer` on port 8080 instead of cpp-httplib; FreeRTOS mutex, NVS, `Serial`, `WifiMgr` stand-ins); `bcpd --run <clock>` takes the event from the settings, the config page runs 5 minutes after the start (its address scrolls once) and with no timeout while the event ID is invalid (no buttons on the stock firmware), a saved event is fetched at once; tested on the TC002 from `/tmp`; TC001 firmware byte-identical; docs/tc002.md "Settings and config page"

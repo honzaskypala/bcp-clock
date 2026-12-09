@@ -22,7 +22,9 @@
 #include <pthread.h>
 #include <string>
 #include <unistd.h>
+#include <buttons.h>
 #include "frameoutput.h"
+#include "inputkeys.h"
 #include "screen.h"
 
 #ifndef BCP_VERSION
@@ -55,6 +57,7 @@ static int fetchEvent(const char* eventId) {
 // ---- BCP mode on the display ----
 
 static const unsigned long REFRESH_MS = 60000;
+static const unsigned long KNOB_LONG_PRESS_MS = 3000;  // longer than the TC001 Mid: the stock UI gets the press too
 static volatile sig_atomic_t stopRequested = 0;
 static void trimLog();
 
@@ -200,8 +203,8 @@ static void updateScreen(Tc002Screen& screen, DisplayMemory& memory) {
 }
 
 // Shows the configured event on the clock at host until SIGTERM/SIGINT: BCP refresh every minute, frames pushed
-// when they change. The stock firmware reports no buttons to start the config page, so it runs for 5 minutes
-// after the start (a power cycle opens it again; its address scrolls once) and while the event ID is invalid.
+// when they change. The config page runs for 5 minutes after the start and after a long knob press (its address
+// scrolls once), and with no timeout while the event ID is invalid.
 // After a boot it first waits for the display firmware, a network address and a set clock.
 static int runEvent(const char* host) {
     std::unique_ptr<FrameOutput> output;
@@ -229,6 +232,9 @@ static int runEvent(const char* host) {
     unsigned long refreshedAt = 0;
     bool refreshNow = true;
     Refresher refresher;
+    KnobButton knob;  // long press: config page for 5 minutes, as the long Mid press on the TC001
+    PressDetector knobPress(knob.isPressed(), KNOB_LONG_PRESS_MS);
+    if (!knob.isAvailable()) logLine("no buttons (input device not found)");
     while (!stopRequested) {
         Config.handleClient();
         bool refreshing = refresher.isRunning();
@@ -254,6 +260,12 @@ static int runEvent(const char* host) {
             if (!refresher.start()) logLine("refresh thread not started");
         } else if (!refreshing && screen.redrawRequested) {
             updateScreen(screen, memory);  // config page address scrolled once
+        }
+        if (knobPress.update(knob.isPressed(), millis()) == PRESS_LONG && screen.state() != DISPLAY_CONFIG_REQUIRED) {
+            // with an invalid event ID the page already runs with no timeout and its address loops
+            Config.startConfigServer();
+            screen.showConfigPage(nullptr, configPageUrl());
+            logLine("knob long press: config page for 5 minutes");
         }
         if (configPageOpen != Config.isConfigServerRunning()) {
             configPageOpen = !configPageOpen;

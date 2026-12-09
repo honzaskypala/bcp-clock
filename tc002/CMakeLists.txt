@@ -102,7 +102,7 @@ target_link_libraries(config PUBLIC core webui features arduino_config)
 
 # ---- Daemon ----
 
-add_executable(bcpd daemon/main.cpp daemon/frameoutput.cpp daemon/localhttp.cpp
+add_executable(bcpd daemon/main.cpp daemon/frameoutput.cpp daemon/inputkeys.cpp daemon/localhttp.cpp
     daemon/screen.cpp)
 target_compile_definitions(bcpd PRIVATE BCP_VERSION="${BCP_VERSION}")
 find_package(Threads REQUIRED)
