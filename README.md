@@ -443,23 +443,46 @@ in the data partition of the clock.
 
 Shared code is in `lib/`, the code of each device in `devices/<device>/`.
 
+Shared by both devices:
+
 | Path | Contents |
 |---|---|
-| `devices/tc001/src/main.cpp` | TC001 main loop: modes, buttons, mode switching |
-| `lib/modes/bcpmode.*` | BCP mode: data refresh, display state decisions (both devices) |
-| `lib/modes/offlinemode.*` | Offline mode: countdown controlled by the buttons (both devices) |
-| `lib/modes/chessmode.*` | Chess clock mode (both devices) |
-| `lib/bcp/` | Best Coast Pairings API client (both devices) |
-| `lib/hw/` | Hardware abstraction (`Hw` interface) |
-| `devices/tc001/lib/tc001/` | TC001 implementation of the hardware abstraction (matrix, buttons, display task) |
-| `lib/config/` | Settings storage and the configuration web server (both devices) |
-| `devices/tc001/lib/wifimgr/` | TC001 WiFi manager with captive portal, NTP and RTC time synchronisation |
-| `lib/gfx/` | Graphics helpers on top of Adafruit GFX: scrolling text, progress indicator, UTF-8 fonts |
 | `lib/core/` | Hardware independent logic: parsing of the BCP data, countdown text and colours, round indicator, display decisions, offline countdown, chess clock |
+| `lib/modes/` | The modes on top of the hardware abstraction: BCP mode (data refresh, display decisions), offline mode, chess clock |
+| `lib/hw/` | Hardware abstraction (`Hw` interface), implemented by each device |
+| `lib/bcp/` | Best Coast Pairings API client |
+| `lib/config/` | Settings storage and the configuration web server |
+| `lib/webui/` | Shared look of the web pages |
+| `lib/gfx/` | Graphics helpers on top of Adafruit GFX: scrolling text, progress indicator, UTF-8 fonts |
 | `lib/features/` | Build features (`buildfeatures.h`): checks of the feature switches of a build |
-| `configs/` | TC001 build configurations: which features a build contains |
-| `devices/tc002/` | TC002: the program `bcpd` (`daemon/`), its fonts (`fonts/`), the start-up library (`bootstrap/`), the Arduino layer for Linux (`arduino/`) |
-| `test/` | Unit tests: `native/` run on the computer, `tc001/` run on the TC001 |
+| `lib/devlog/` | Debug output of the dev build |
+
+Ulanzi TC001 (PlatformIO):
+
+| Path | Contents |
+|---|---|
+| `devices/tc001/src/` | Main loop: modes, buttons, mode switching; serial console of the dev build |
+| `devices/tc001/lib/tc001/` | TC001 implementation of the hardware abstraction (matrix, buttons, display task) |
+| `devices/tc001/lib/wifimgr/` | WiFi manager with captive portal, NTP and RTC time synchronisation |
+| `configs/` | Build configurations: which features a build contains |
+| `install/` | Browser installer page |
+
+Ulanzi TC002 (CMake):
+
+| Path | Contents |
+|---|---|
+| `devices/tc002/daemon/` | The program `bcpd`: main loop, TC002 implementation of the hardware abstraction, display output, buttons |
+| `devices/tc002/arduino/` | The Arduino layer for Linux, so the shared code compiles unchanged |
+| `devices/tc002/bootstrap/` | The start-up library that starts `bcpd` at boot |
+| `devices/tc002/fonts/` | Font drawings, generated into the fonts of `bcpd` |
+
+Tests and tools:
+
+| Path | Contents |
+|---|---|
+| `test/native/` | Unit tests of the shared code, run on the computer (and in the TC002 build) |
+| `test/tc001/` | Unit tests run on the TC001 |
+| `tools/` | Helper scripts: builds, release, deploy to the TC002, font generator, git pre-commit hook |
 
 ## Testing
 

@@ -40,6 +40,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [Docs] README "Project structure" grouped: shared code, Ulanzi TC001, Ulanzi TC002, tests and tools; missing `lib/webui`, `lib/devlog`, `install/`, `tools/` added
 - [x] [Docs] docs/tc002.md revised: "Ulanzi TC002" with a status summary and code map, shared code section for the current `lib/` reuse, stale headings and `bcpd --run` fixed, open issues list; TODO TC002 items updated
 - [x] [Docs] CLAUDE.md describes BCP Clock as software for pixel clocks with a table of supported devices (TC001 released, TC002 in development), TC002 build/deploy/log notes and invariants; MicroPython history dropped (stays in README)
 - [x] [TC002] [Bug] Config page did not load after its first 5 minutes: the `logcat` child of `bcpd` inherited the listening socket (and the PID file lock), so a restarted config server failed with "Address in use"; the child now closes all inherited descriptors
