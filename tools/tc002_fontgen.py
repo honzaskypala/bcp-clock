@@ -4,6 +4,7 @@
 #
 #   python3 tools/tc002_fontgen.py header devices/tc002/fonts/f4x6text.txt F4x6Text > devices/tc002/daemon/f4x6text.h
 #   python3 tools/tc002_fontgen.py preview devices/tc002/fonts/f4x6text.txt out.png "Text" "Another line"
+#   python3 tools/tc002_fontgen.py repack devices/tc002/daemon/f7x12.h   (packs the bitmaps of a written header)
 #
 # Source format (one item per line, "//" starts a comment line):
 #   <key> [@<top>] <row> <row> ...   a glyph: key = one character, U+XXXX or a name; rows from the row <top>
@@ -15,8 +16,9 @@
 #   alias <char> <key>                  the same glyph as another one
 # Characters missing from the source but decomposing to a base and one mark (Unicode) are composed: the accent
 # above with one empty row between, 'i' and 'j' replaced by their dotless forms.
+# Bitmaps are packed with overlaps (as lib/gfx/f3x5.h): see pack().
 
-import sys, struct, zlib, unicodedata
+import sys, re, struct, zlib, unicodedata
 
 COMBINING = {
     0x300: 'grave', 0x301: 'acute', 0x302: 'circumflex', 0x303: 'tilde', 0x304: 'macron', 0x306: 'breve',
@@ -131,9 +133,120 @@ def trimmed(g):
     return rows, top
 
 
+# ---- Bitmap packing ----
+# A glyph is a run of bits starting at a byte (its bitmapOffset); the unused bits of its last byte are free.
+# pack() lays all glyphs into one byte array so that they share bytes: a glyph already contained in the array
+# gets that offset, otherwise the glyph with the longest overlap is added at the end (its start over the end of
+# the array) or at the start (its end over the start of the array). Free bits of the array take the value of a
+# glyph laid over them later.
+
+def to_bytes(bits):
+    """Bits of a glyph -> (bytes, masks of the used bits)"""
+    data, masks = [], []
+    for i in range(0, len(bits), 8):
+        chunk = bits[i:i + 8]
+        data.append(int(''.join(map(str, chunk + [0] * (8 - len(chunk)))), 2))
+        masks.append((0xFF << (8 - len(chunk))) & 0xFF)
+    return data, masks
+
+
+def fits(data, masks, arr, arr_masks, pos):
+    """Whether a glyph laid at pos agrees with the array on the bits both use (pos may run past the end)"""
+    for i, (d, m) in enumerate(zip(data, masks)):
+        j = pos + i
+        if 0 <= j < len(arr) and (d ^ arr[j]) & m & arr_masks[j]:
+            return False
+    return True
+
+
+def pack(glyph_bits):
+    """glyph_bits: list of bit lists -> (byte array, offset of each glyph)"""
+    glyphs = [to_bytes(b) for b in glyph_bits]
+    arr, arr_masks = [], []
+    origin = 0                       # index in arr of position 0 (glyphs added at the start shift it)
+    placed = {}
+    todo = sorted((i for i, (d, _) in enumerate(glyphs) if d), key=lambda i: -len(glyphs[i][0]))
+
+    def lay(i, pos):                 # pos in arr coordinates, may be < 0 or run past the end
+        nonlocal arr, arr_masks, origin
+        data, masks = glyphs[i]
+        if pos < 0:
+            arr, arr_masks, origin = [0] * -pos + arr, [0] * -pos + arr_masks, origin - pos
+            pos = 0
+        while len(arr) < pos + len(data):
+            arr.append(0)
+            arr_masks.append(0)
+        for k, (d, m) in enumerate(zip(data, masks)):
+            arr[pos + k] = (arr[pos + k] & ~m | d & m) & 0xFF
+            arr_masks[pos + k] |= m
+        placed[i] = pos - origin
+        todo.remove(i)
+        return pos, pos + len(data)
+
+    def lay_contained(lo, hi):       # glyphs that now fit inside the array around the changed bytes lo..hi
+        while True:
+            for i in todo:
+                data, masks = glyphs[i]
+                start, stop = max(0, lo - len(data) + 1), min(hi, len(arr) - len(data) + 1)
+                p = next((p for p in range(start, stop) if fits(data, masks, arr, arr_masks, p)), None)
+                if p is not None:
+                    new_lo, new_hi = lay(i, p)
+                    lo, hi = min(lo, new_lo), max(hi, new_hi)
+                    break
+            else:
+                return
+
+    while todo:
+        best = None                  # (overlap, size, glyph, position)
+        for i in todo:
+            data, masks = glyphs[i]
+            n = len(data)
+            for k in range(min(n - 1, len(arr)), 0, -1):
+                if best is not None and (k, n) <= best[:2]:
+                    break
+                if fits(data, masks, arr, arr_masks, len(arr) - k):
+                    best = (k, n, i, len(arr) - k)
+                    break
+                if fits(data, masks, arr, arr_masks, k - n):
+                    best = (k, n, i, k - n)
+                    break
+        if best is None:
+            best = (0, len(glyphs[todo[0]][0]), todo[0], len(arr))
+        lay_contained(*lay(best[2], best[3]))
+    offsets = [placed[i] + origin if i in placed else 0 for i in range(len(glyphs))]
+    for (data, masks), off in zip(glyphs, offsets):   # every glyph reads back unchanged
+        assert all((arr[off + k] ^ d) & m == 0 for k, (d, m) in enumerate(zip(data, masks)))
+    return arr, offsets
+
+
+def format_bitmaps(arr, per_line=12):
+    return ['    ' + ', '.join('0x%02X' % b for b in arr[i:i + per_line]) + ','
+            for i in range(0, len(arr), per_line)]
+
+
+def repack(path):
+    """Packs the first bitmap array of a header and rewrites the offsets of all glyph rows that use it"""
+    text = open(path).read()
+    m = re.search(r'(\w+Bitmaps\[\] PROGMEM = \{\n)(.*?)(\n\};)', text, re.S)
+    old = [int(x, 16) for x in re.findall(r'0x([0-9A-Fa-f]{2})', m.group(2))]
+    per_line = len(re.findall(r'0x', m.group(2).split('\n')[0]))
+    rows = list(re.finditer(r'\{(\s*\d+),\s*(\d+),\s*(\d+),(.*?)\}', text[m.end():]))
+    glyph_bits = []
+    for r in rows:
+        off, w, h = int(r.group(1)), int(r.group(2)), int(r.group(3))
+        bits = [(old[off + k // 8] >> (7 - k % 8)) & 1 for k in range(w * h)]
+        glyph_bits.append(bits)
+    arr, offsets = pack(glyph_bits)
+    tail = text[m.end():]
+    for r, off in sorted(zip(rows, offsets), key=lambda t: -t[0].start()):
+        tail = tail[:r.start(1)] + ('%' + str(len(r.group(1))) + 'd') % off + tail[r.end(1):]
+    open(path, 'w').write(text[:m.start(2)] + '\n'.join(format_bitmaps(arr, per_line)) + m.group(3) + tail)
+    sys.stderr.write('%s: %d -> %d bitmap bytes\n' % (path, len(old), len(arr)))
+
+
 def header(path, name):
     glyphs = build(path)
-    bitmaps, table = [], []
+    glyph_bits, table = [], []
     for first, last in SEGMENTS:
         for cp in range(first, last + 1):
             c = chr(cp)
@@ -147,18 +260,17 @@ def header(path, name):
             if not rows:
                 table.append((0, 0, 0, g.width + 1, 0, 0, label))
                 continue
-            bits = [1 if ch == '#' else 0 for r in rows for ch in r]
-            bits += [0] * (-len(bits) % 8)
-            offset = len(bitmaps)
-            bitmaps += [int(''.join(map(str, bits[i:i + 8])), 2) for i in range(0, len(bits), 8)]
-            table.append((offset, g.width, len(rows), g.width + 1, 0, top, label))
+            table.append((len(glyph_bits), g.width, len(rows), g.width + 1, 0, top, label))
+            glyph_bits.append([1 if ch == '#' else 0 for r in rows for ch in r])
+    unpacked = sum((len(b) + 7) // 8 for b in glyph_bits)
+    bitmaps, offsets = pack(glyph_bits)
+    table = [(offsets[t[0]],) + t[1:] if t[1] else t for t in table]
     out = ['// %s: bitmap font 4x6 pixels for texts on the TC002 display, generated by tools/tc002_fontgen.py' % name,
            '// from devices/tc002/fonts/%s; do not edit, edit the drawing' % path.split('/')[-1],
            '// (c) 2025 Honza Skýpala', '// WTFPL license applies', '', '#pragma once', '',
            '#include <Arduino.h>', '#include <utf832bitfont.h>', '',
            'const uint8_t %sBitmaps[] PROGMEM = {' % name]
-    for i in range(0, len(bitmaps), 12):
-        out.append('    ' + ', '.join('0x%02X' % b for b in bitmaps[i:i + 12]) + ',')
+    out += format_bitmaps(bitmaps)
     out += ['};', '', 'const GFXglyph %sGlyphs[] PROGMEM = {' % name]
     for t in table:
         out.append('    { %5d, %d, %2d, %d, %d, %3d },   // %s' % t)
@@ -174,7 +286,8 @@ def header(path, name):
         index += last - first + 1
     out += ['    {nullptr, nullptr, 0, 0, 0, 0, 0}', '};', '']
     missing = sum(1 for t in table if t[6].endswith('missing'))
-    sys.stderr.write('%d glyphs, %d missing, %d bitmap bytes\n' % (len(table) - missing, missing, len(bitmaps)))
+    sys.stderr.write('%d glyphs, %d missing, %d bitmap bytes (%d unpacked)\n'
+                     % (len(table) - missing, missing, len(bitmaps), unpacked))
     return '\n'.join(out)
 
 
@@ -219,6 +332,8 @@ def write_png(frames, path, scale=6):
 if __name__ == '__main__':
     if sys.argv[1] == 'header':
         sys.stdout.write(header(sys.argv[2], sys.argv[3]))
+    elif sys.argv[1] == 'repack':
+        repack(sys.argv[2])
     elif sys.argv[1] == 'preview':
         glyphs = build(sys.argv[2])
         lines = sys.argv[4:]

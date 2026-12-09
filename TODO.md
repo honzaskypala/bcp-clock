@@ -40,6 +40,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] Font bitmaps packed with overlaps as F3x5: `pack()` and `repack` in `tools/tc002_fontgen.py` (contained glyphs reuse bytes, the longest overlap goes to the end or start, free bits of the last byte); F4x6Text 1533 → 864 bytes, F7x12 125 → 121 bytes, glyph pixels unchanged (checked glyph by glyph)
 - [x] [Docs] README "Project structure" grouped: shared code, Ulanzi TC001, Ulanzi TC002, tests and tools; missing `lib/webui`, `lib/devlog`, `install/`, `tools/` added
 - [x] [Docs] docs/tc002.md revised: "Ulanzi TC002" with a status summary and code map, shared code section for the current `lib/` reuse, stale headings and `bcpd --run` fixed, open issues list; TODO TC002 items updated
 - [x] [Docs] CLAUDE.md describes BCP Clock as software for pixel clocks with a table of supported devices (TC001 released, TC002 in development), TC002 build/deploy/log notes and invariants; MicroPython history dropped (stays in README)
