@@ -17,6 +17,10 @@ option(BCP_TESTS "Build the lib/core unit tests against the Arduino shim" ON)
 
 set(REPO_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 
+# Debug output of the shared code (DEV_LOG, lib/devlog) goes to the daemon log; on every target, since BCP_DEV
+# changes the class layout in lib/bcp
+add_compile_definitions(BCP_DEV)
+
 # ---- Dependencies ----
 
 include(FetchContent)
@@ -102,11 +106,17 @@ target_link_libraries(config PUBLIC core webui features arduino_config)
 
 # ---- Daemon ----
 
+# The modes of the TC001 (lib/modes) on top of the abstract Hw (lib/hw)
+file(GLOB MODES_SOURCES ${REPO_ROOT}/lib/modes/*.cpp)
+add_library(modes STATIC ${MODES_SOURCES} ${REPO_ROOT}/lib/hw/hw.cpp)
+target_include_directories(modes PUBLIC ${REPO_ROOT}/lib/modes ${REPO_ROOT}/lib/hw)
+target_link_libraries(modes PUBLIC bcp config core features)
+
 add_executable(bcpd daemon/main.cpp daemon/frameoutput.cpp daemon/inputkeys.cpp daemon/localhttp.cpp
-    daemon/screen.cpp daemon/stocklog.cpp daemon/timermodes.cpp)
+    daemon/logline.cpp daemon/screen.cpp daemon/stocklog.cpp daemon/tc002hw.cpp)
 target_compile_definitions(bcpd PRIVATE BCP_VERSION="${BCP_VERSION}")
 find_package(Threads REQUIRED)
-target_link_libraries(bcpd PRIVATE bcp gfx config Threads::Threads)
+target_link_libraries(bcpd PRIVATE modes bcp gfx config Threads::Threads)
 
 # ---- Unit tests (test/native), run on the host and on the TC002 ----
 

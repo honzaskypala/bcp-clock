@@ -446,9 +446,9 @@ Shared code is in `lib/`, the code of each device in `devices/<device>/`.
 | Path | Contents |
 |---|---|
 | `devices/tc001/src/main.cpp` | TC001 main loop: modes, buttons, mode switching |
-| `devices/tc001/src/bcpmode.*` | TC001 BCP mode: data refresh, display state decisions |
-| `devices/tc001/src/offlinemode.*` | TC001 offline mode: countdown controlled by the buttons |
-| `devices/tc001/src/chessmode.*` | TC001 chess clock mode |
+| `lib/modes/bcpmode.*` | BCP mode: data refresh, display state decisions (both devices) |
+| `lib/modes/offlinemode.*` | Offline mode: countdown controlled by the buttons (both devices) |
+| `lib/modes/chessmode.*` | Chess clock mode (both devices) |
 | `lib/bcp/` | Best Coast Pairings API client (both devices) |
 | `lib/hw/` | Hardware abstraction (`Hw` interface) |
 | `devices/tc001/lib/tc001/` | TC001 implementation of the hardware abstraction (matrix, buttons, display task) |

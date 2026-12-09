@@ -9,10 +9,10 @@
 
 enum ModeAction {
     MODE_STAY,
-    MODE_NEXT   // switch to the next mode (short Mid press)
+    MODE_NEXT   // switch to the next mode (short Mid press; ignored where the device has its own mode button)
 };
 
-// The framework (main.cpp) handles the long Mid press (config page) and the mode switching; a mode
+// The framework (main.cpp of the device) handles the long Mid press (config page) and the mode switching; a mode
 // draws its content when hw.redrawRequested is set (after the mode name or a message finished).
 class Mode {
 public:

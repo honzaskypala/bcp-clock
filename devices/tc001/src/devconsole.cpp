@@ -13,17 +13,16 @@
 #include <tc001.h>
 #if BCP_MODE_BCP
 #include <bcpevent.h>
-#include "bcpmode.h"
+#include <bcpmode.h>
 #endif
 #if BCP_MODE_OFFLINE
-#include "offlinemode.h"
+#include <offlinemode.h>
 #endif
 #if BCP_MODE_CHESS
-#include "chessmode.h"
+#include <chessmode.h>
 #endif
 
 static long timeShift_ = 0;  // total seconds the system clock was shifted by "timeshift"
-bool devWifiFailing = false;
 
 // ---- Commands ----
 
@@ -88,6 +87,7 @@ static void handleStatus(Hw *hw) {
                   BCPEvent.isNetworkFailing(), BCPEvent.lastStatus(), BCPEvent.name().c_str());
 #if BCP_FEATURE_CONNECTION_MONITOR
     bcpMode.printConnectionStatus(Serial);
+    Serial.printf("wififail=%d\n", Tc001::wifiFailing);
 #endif
     Serial.printf("event: started=%d ended=%d round=%d/%d\n",
                   BCPEvent.isStarted(), BCPEvent.isEnded(), BCPEvent.currentRound(), BCPEvent.numberOfRounds());
@@ -180,9 +180,9 @@ static void executeCommand(const String& line, Hw *hw) {
         Serial.printf("BCP connection errors %s\n", BCPEvent.isNetworkFailing() ? "on" : "off");
     }
     else if (cmd == "wififail") {
-        devWifiFailing = arg == "on";
-        BCPEvent.setNetworkFailing(devWifiFailing);
-        Serial.printf("WiFi outage %s\n", devWifiFailing ? "on" : "off");
+        Tc001::wifiFailing = arg == "on";
+        BCPEvent.setNetworkFailing(Tc001::wifiFailing);
+        Serial.printf("WiFi outage %s\n", Tc001::wifiFailing ? "on" : "off");
     }
 #endif
     else if (cmd == "beep" && (arg == "yellow" || arg == "red")) {

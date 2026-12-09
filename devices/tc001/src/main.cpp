@@ -10,16 +10,7 @@
 #include <hw.h>
 #include <tc001.h>
 #include <devlog.h>
-#include "mode.h"
-#if BCP_MODE_BCP
-#include "bcpmode.h"
-#endif
-#if BCP_MODE_OFFLINE
-#include "offlinemode.h"
-#endif
-#if BCP_MODE_CHESS
-#include "chessmode.h"
-#endif
+#include <modelist.h>
 #ifdef BCP_DEV
 #include "devconsole.h"
 #endif
@@ -30,19 +21,7 @@ Hw *hw;
 
 // ---- Modes ----
 
-// The modes of the build in the order of switching (short Mid press)
-static Mode *const modes[] = {
-#if BCP_MODE_BCP
-    &bcpMode,
-#endif
-#if BCP_MODE_OFFLINE
-    &offlineMode,
-#endif
-#if BCP_MODE_CHESS
-    &chessMode,
-#endif
-};
-static constexpr int MODE_COUNT = sizeof(modes) / sizeof(modes[0]);
+// modes[] (lib/modes/modelist.h): the modes of the build in the order of switching (short Mid press)
 static int currentMode = 0;
 
 const char *currentModeName() {

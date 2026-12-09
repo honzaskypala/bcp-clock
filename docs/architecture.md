@@ -14,7 +14,10 @@
   request in `loop()` does not stop the countdown redraw (measured 1 redraw/s during fetches). Core 0
   is left to the WiFi stack on purpose: the display task next to it risks FastLED flicker.
 
-## Modes (`devices/tc001/src/mode.h`, `devices/tc001/src/main.cpp`)
+## Modes (`lib/modes/`, `devices/tc001/src/main.cpp`)
+- The modes are shared by the TC001 and the TC002 (`bcpd`): they use only the `Hw` interface (`lib/hw/hw.h`),
+  `Config`, `BCPEvent` and `lib/core`. The network state comes from `Hw::isConnected()`, a failed refresh with the
+  network down calls `Hw::reconnect()`. `modelist.h` holds `modes[]` of the build, included by each device's main.
 - A `Mode` owns the display content and the buttons while it is current: `enter()` / `leave()`, `tick()` from
   `loop()`, `onButton()` for Left, Right and a short Mid press (returns `MODE_NEXT` to switch), `onConfigUpdated()`.
   It draws when `Hw::redrawRequested` is set (at boot, after the mode name or the config page address).
@@ -22,13 +25,13 @@
   (config page) and the switching: `leave()`, save the `ModeId` (`lib/core/modeid.h`) to NVS, `showModeName()`,
   `enter()`. At boot it enters the stored mode (the first one if the build does not contain it). A build with a
   single mode ignores the short Mid press (only ends a message).
-- BCP mode (`devices/tc001/src/bcpmode.*`): the former main loop. Leaving it switches the connection alert off and gives a
+- BCP mode (`lib/modes/bcpmode.*`): the former main loop. Leaving it switches the connection alert off and gives a
   config server running with no timeout (invalid event ID) the normal timeout; entering it refreshes at once.
-- Offline mode (`devices/tc001/src/offlinemode.*`): one `ManualTimer` (`lib/core/manualtimer`: ready / running with an end
+- Offline mode (`lib/modes/offlinemode.*`): one `ManualTimer` (`lib/core/manualtimer`: ready / running with an end
   epoch / paused with the remaining seconds), button logic in `handleOfflineButton()`; saved with
   `Config.saveState()` at every change and loaded at the first `enter()`, so it runs on while the clock is off or
   in another mode. A countdown without a round indicator is drawn one row lower (vertically centred).
-- Chess clock (`devices/tc001/src/chessmode.*`): `ChessClock` (`lib/core/chessclock`) = two `ManualTimer`s and the player on
+- Chess clock (`lib/modes/chessmode.*`): `ChessClock` (`lib/core/chessclock`) = two `ManualTimer`s and the player on
   turn; player 0 (left) is started by Right, player 1 (right) by Left. `chessCountdown()` passes both timers
   (the waiting one as `TIMER_WAITING`: fixed, coloured by the thresholds, no blinking) with halved thresholds.
   `Tc001::drawCountdown()` shows the active timer (the first one when reset) and a DeepSkyBlue bar in column 0 or

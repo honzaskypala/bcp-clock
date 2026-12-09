@@ -39,6 +39,7 @@ public:
     virtual void showSplashScreen(bool showProgress = true) override;
     virtual bool ensureConnection(bool required, bool abortable) override;
     virtual bool isConnected() override;
+    virtual void reconnect() override;
 
     virtual ButtonEvent nextButtonEvent() override;
 
@@ -70,6 +71,7 @@ public:
     static void simulateButton(ButtonEvent event);  // as if the button was pressed
     static void dumpScreen(Print& out);
     static uint32_t countdownDraws;  // number of countdown redraws since boot
+    static bool wifiFailing;         // simulated WiFi outage: isConnected() false, no reconnect
     static void playBeep(BeepSignal signal) { beepRequest = signal; }  // played by handleEvents
     static volatile BeepSignal beepRequest;
     void rebootToPortal();           // reboot and start the captive portal as if Mid was held

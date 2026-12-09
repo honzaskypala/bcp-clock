@@ -11,7 +11,8 @@ enum ButtonEvent : uint8_t {
     BUTTON_LEFT,       // pressed
     BUTTON_RIGHT,      // pressed
     BUTTON_MID_SHORT,  // released before MID_LONG_PRESS_MS
-    BUTTON_MID_LONG    // held for MID_LONG_PRESS_MS, reported without waiting for the release
+    BUTTON_MID_LONG,   // held for MID_LONG_PRESS_MS, reported without waiting for the release
+    BUTTON_MODE        // the device's own mode switch (TC002: short knob press inside our app), not for the modes
 };
 
 constexpr unsigned long BUTTON_DEBOUNCE_MS = 30;    // a level must be stable this long to count

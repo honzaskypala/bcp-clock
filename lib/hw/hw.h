@@ -22,6 +22,7 @@ public:
     // press leaves the portal (false is returned). Without a connection the time is taken from the RTC.
     virtual bool ensureConnection(bool required, bool abortable) = 0;
     virtual bool isConnected() = 0;
+    virtual void reconnect() {}  // a data refresh failed with the network down: reconnect (non-blocking)
 
     static volatile DisplayState displayState;
     static volatile bool enforceUpdate;    // refresh BCP data now (dev console)

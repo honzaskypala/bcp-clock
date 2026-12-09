@@ -7,14 +7,10 @@
 #if BCP_MODE_BCP
 
 #include <Arduino.h>
-#include <WiFi.h>
 #include <limits.h>
 #include <config.h>
 #include <bcpevent.h>
 #include <devlog.h>
-#ifdef BCP_DEV
-#include "devconsole.h"
-#endif
 
 #define DATA_REFRESH_INTERVAL_MS 60000 // 60 seconds
 #if BCP_FEATURE_CONNECTION_MONITOR
@@ -191,10 +187,7 @@ void BcpMode::refreshEventData(Hw& hw) {
     hw.enforceUpdate = false;
     lastDataRefresh_ = millis();
     bool ok = BCPEvent.refreshData();
-    bool wifiConnected = WiFi.status() == WL_CONNECTED;
-#ifdef BCP_DEV
-    if (devWifiFailing) wifiConnected = false;
-#endif
+    bool wifiConnected = hw.isConnected();
 #if BCP_FEATURE_CONNECTION_MONITOR
     RefreshDecision r = decideRefresh(ok, wifiConnected, BCPEvent.lastStatus(), failCount_, MAX_CONNECTION_FAILURES);
     failCount_ = r.failCount;
@@ -214,10 +207,7 @@ void BcpMode::refreshEventData(Hw& hw) {
 #else
             BCP_DEBUG("Failed to refresh BCP event data, WiFi disconnected, reconnecting");
 #endif
-#ifdef BCP_DEV
-            if (devWifiFailing) break;
-#endif
-            WiFi.reconnect();
+            hw.reconnect();
             break;
         case REFRESH_CONNECTION_ERROR:
 #if BCP_FEATURE_CONNECTION_MONITOR
@@ -242,9 +232,9 @@ void BcpMode::refreshEventData(Hw& hw) {
 #if defined(BCP_DEV) && BCP_FEATURE_CONNECTION_MONITOR
 void BcpMode::printConnectionStatus(Print& out) {
     static const char *problemNames[] = { "OK", "WIFI", "BCP" };
-    out.printf("connection: %s, failures %d (icon %s), reboot count %d/%d, wififail=%d\n",
+    out.printf("connection: %s, failures %d (icon %s), reboot count %d/%d\n",
                problemNames[connectionAlert_.problem], connectionAlert_.failures,
-               connectionAlert_.isIconDue() ? "on" : "off", failCount_, MAX_CONNECTION_FAILURES, devWifiFailing);
+               connectionAlert_.isIconDue() ? "on" : "off", failCount_, MAX_CONNECTION_FAILURES);
 }
 #endif
 

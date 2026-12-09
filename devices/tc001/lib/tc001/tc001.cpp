@@ -544,6 +544,7 @@ void Tc001::reboot() {
 
 #ifdef BCP_DEV
 uint32_t Tc001::countdownDraws = 0;
+bool Tc001::wifiFailing = false;
 volatile BeepSignal Tc001::beepRequest = BEEP_NONE;
 #if BCP_FEATURE_BATTERY
 volatile int Tc001::simulatedBatteryRaw = -1;
@@ -752,7 +753,17 @@ bool Tc001::ensureConnection(bool required, bool abortable) {
 }
 
 bool Tc001::isConnected() {
+#ifdef BCP_DEV
+    if (wifiFailing) return false;
+#endif
     return WiFi.status() == WL_CONNECTED;
+}
+
+void Tc001::reconnect() {
+#ifdef BCP_DEV
+    if (wifiFailing) return;
+#endif
+    WiFi.reconnect();
 }
 
 // The RTC keeps the time while the clock is off (written after each NTP sync)

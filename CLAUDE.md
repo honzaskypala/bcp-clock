@@ -58,12 +58,13 @@ as a library; headers are included as `<name.h>`. The TC001 application is `devi
 | Path | Purpose |
 |---|---|
 | `devices/tc001/src/main.cpp` | `setup()`/`loop()`: modes of the build, button events, mode switching, long Mid = config page |
-| `devices/tc001/src/mode.h`, `bcpmode.*` | `Mode` interface; BCP mode: data refresh every 60 s, display decisions (`updateDisplay()`), reboot after 5 failed fetches |
-| `devices/tc001/src/offlinemode.*` | Offline mode: `ManualTimer` (`lib/core/manualtimer`) controlled by the buttons, state in NVS |
-| `devices/tc001/src/chessmode.*` | Chess clock: `ChessClock` (`lib/core/chessclock`), two players, state in NVS |
+| `lib/modes/mode.h`, `modelist.h` | Modes shared by the TC001 and TC002 on top of `Hw`: `Mode` interface; `modes[]` of the build in the order of switching |
+| `lib/modes/bcpmode.*` | BCP mode: data refresh every 60 s, display decisions (`updateDisplay()`), reboot after 5 failed fetches |
+| `lib/modes/offlinemode.*` | Offline mode: `ManualTimer` (`lib/core/manualtimer`) controlled by the buttons, state in NVS |
+| `lib/modes/chessmode.*` | Chess clock: `ChessClock` (`lib/core/chessclock`), two players, state in NVS |
 | `devices/tc001/src/devconsole.*` | Serial command console, dev build only |
 | `tools/` | Host-side dev helpers (`devmon.py`, `devcmd.sh`, `bcp_contract.py`, `build_release.sh`, `build_configs.sh`, `tc002_build_res.sh`, `tc002_deploy.sh`, `tc002_fontgen.py`, `git-hooks/pre-commit`) |
-| `devices/tc002/` | TC002 code (not PlatformIO): `bootstrap/` = startup library for the `res` image, `daemon/` = `bcpd`, `fonts/` = font drawings, `arduino/` = Arduino shim, `cmake/` = zig ARMv7 toolchain (see `docs/tc002.md`) |
+| `devices/tc002/` | TC002 code (not PlatformIO): `bootstrap/` = startup library for the `res` image, `daemon/` = `bcpd` (`tc002hw.*` = its `Hw`, `main.cpp` = mode framework), `fonts/` = font drawings, `arduino/` = Arduino shim, `cmake/` = zig ARMv7 toolchain (see `docs/tc002.md`) |
 | `configs/` | Build configurations (`tc001.ini` = release, `tc001-minimal.ini`, `tc001-offline.ini`): envs and feature switches |
 | `install/`, `.github/workflows/` | Browser installer page (ESP Web Tools) and the release workflow (see `docs/dev-build.md`) |
 | `test/native/`, `test/tc001/` | Unit tests on the host / on the TC001 (`pio test -e tc001 -f tc001/<suite>`) |
