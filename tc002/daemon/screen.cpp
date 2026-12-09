@@ -24,6 +24,7 @@ static const int TEXT_BASELINE = 10;                 // 5 px font 1x: rows 5..9
 static const int COUNTDOWN_BASELINE = 12;            // 12 px high countdown: rows 0..11
 static const int ROUND_INDICATOR_Y = 14;             // rows 14..15
 static const int ROUND_INDICATOR_ROWS = 2;
+static const unsigned long MODE_NAME_MS = 5000;      // a mode name that fits the display is shown this long
 
 // Countdown fonts, the first one whose text fits the width wins: mm:ss in F4x6 2x, h:mm:ss in F3x5 2x with
 // a narrow colon, hh:mm:ss in F4x6 stretched to 1x2 (fonts of the TC001 for now; higher resolution fonts
@@ -81,8 +82,18 @@ void Tc002Screen::drawCountdown(time_t now) {
         canvas_.getTextBounds(view.text, 0, COUNTDOWN_BASELINE, &x1, &y1, &w, &h);
         if (w <= FRAME_WIDTH) break;
     }
-    canvas_.setCursor((FRAME_WIDTH - (int)w) / 2 - x1, COUNTDOWN_BASELINE);
+    int x = (FRAME_WIDTH - (int)w) / 2 - x1;
+    // at the top above the round indicator; without one (offline, chess clock) in the middle of the height
+    int baseline = COUNTDOWN_BASELINE;
+    if (countdown_.numberOfRounds <= 0) baseline += (FRAME_HEIGHT - (int)h) / 2 - y1;
+    // chess clock: blue bar at the side of the player on turn, as the TC001; a time touching it moves away
+    bool bar = countdown_.count > 1 && countdown_.active >= 0;
+    int barX = countdown_.active == 0 ? 0 : FRAME_WIDTH - 1;
+    if (bar && barX == 0 && x + x1 <= 0) x = 1 - x1;
+    if (bar && barX > 0 && x + x1 + (int)w > barX) x = barX - x1 - (int)w;
+    canvas_.setCursor(x, baseline);
     canvas_.print(view.text);
+    if (bar) canvas_.drawFastVLine(barX, 0, FRAME_HEIGHT, COLOR_DEEPSKYBLUE);
     canvas_.setTextSize(1);
     if (countdown_.numberOfRounds > 0) {
         drawRoundIndicator(countdown_.currentRound, countdown_.numberOfRounds);
@@ -163,9 +174,38 @@ void Tc002Screen::showEventRound(int round) {
     changed_ = true;
 }
 
+void Tc002Screen::showModeName(const char* name, unsigned long nowMs) {
+    state_ = DISPLAY_MODE_NAME;
+    scrollingText_.reset();
+    canvas_.fillScreen(COLOR_BLACK);
+    canvas_.setFont(&F3x5[0]);
+    canvas_.setTextSize(1);
+    int16_t x1, y1;
+    uint16_t w, h;
+    canvas_.getTextBounds(name, 0, TEXT_BASELINE, &x1, &y1, &w, &h);
+    if (w > FRAME_WIDTH) {
+        startScrolling(name, COLOR_WHITE, false);  // scrolled once, then redrawRequested
+        return;
+    }
+    canvas_.setTextColor(COLOR_WHITE);
+    canvas_.setCursor((FRAME_WIDTH - (int)w) / 2 - x1, TEXT_BASELINE);
+    canvas_.print(name);
+    modeNameUntil_ = nowMs + MODE_NAME_MS;
+    modeNameShown_ = true;
+    changed_ = true;
+}
+
+void Tc002Screen::finishMessage() {
+    if (!isMessageShown(state_)) return;
+    scrollingText_.reset();
+    modeNameShown_ = false;
+    redrawRequested = true;
+}
+
 // ---- Animation ----
 
 bool Tc002Screen::tick(unsigned long nowMs, time_t now) {
+    if (modeNameShown_ && state_ == DISPLAY_MODE_NAME && (long)(nowMs - modeNameUntil_) >= 0) finishMessage();
     if (state_ == DISPLAY_EVENT_COUNTDOWN && now != countdownDrawnAt_) {
         countdownDrawnAt_ = now;
         drawCountdown(now);

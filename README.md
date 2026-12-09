@@ -180,7 +180,8 @@ the clock's own apps (clock, weather, pomodoro, scoreboard…), which all keep w
 > partition of the clock (see [docs/tc002.md](docs/tc002.md)). This section describes how the TC002 version is
 > used, so you know what to expect before you buy a TC002 for BCP Clock.
 
-Only BCP mode is available on the TC002 so far; the offline mode and the chess clock follow.
+All three modes of the TC001 are available: BCP mode, offline mode and chess clock (see [Modes](#modes)). The
+acoustic signals at the thresholds are not available on the TC002 yet.
 
 ### Controls of the TC002
 
@@ -220,12 +221,18 @@ Inside BCP, −/+ also no longer show the volume bar.
 
 ### Buttons inside BCP
 
-The buttons work like the TC001 buttons (see [Buttons](#buttons)); − is the left button and + the right one.
+Inside BCP, a **short knob press switches the mode**: BCP mode → offline mode → chess clock → BCP mode. The new
+mode shows its name for 5 seconds; any button ends it right away. The clock remembers the mode.
 
-| Button | BCP mode |
-|---|---|
-| + | Refreshes the data from BCP immediately |
-| Middle, hold for 1 second | Opens the configuration page for 5 minutes and scrolls its address |
+The three buttons work like the TC001 buttons (see [Modes](#modes) and [Buttons](#buttons)); − is the left
+button and + the right one. Unlike on the TC001, the middle button never switches the mode.
+
+| Button | BCP mode | Offline mode | Chess clock |
+|---|---|---|---|
+| + | Refreshes the data from BCP immediately | Starts the countdown, or resumes it when paused | Starts the time of the left player (blue bar on the left) |
+| − | – | Stopped: resets the countdown to the configured length | Starts the time of the right player (blue bar on the right) |
+| Middle (short) | – | Running: pauses the countdown | Running: pauses. Paused: resets both players |
+| Middle, hold for 1 second | Opens the configuration page for 5 minutes and scrolls its address | Same | Same |
 
 ### Setup on the TC002
 

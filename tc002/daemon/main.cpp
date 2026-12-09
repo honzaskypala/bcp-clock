@@ -28,6 +28,8 @@
 #include "stocklog.h"
 #include <appfocus.h>
 #include "screen.h"
+#include "timermodes.h"
+#include <modeid.h>
 
 #ifndef BCP_VERSION
 #define BCP_VERSION "dev"
@@ -59,6 +61,7 @@ static int fetchEvent(const char* eventId) {
 // ---- BCP mode on the display ----
 
 static const unsigned long REFRESH_MS = 60000;
+static const char* BCP_MODE_NAME = "BCP mode";  // as the TC001
 static volatile sig_atomic_t stopRequested = 0;
 static void trimLog();
 
@@ -203,10 +206,11 @@ static void updateScreen(Tc002Screen& screen, DisplayMemory& memory) {
     }
 }
 
-// Shows the configured event on the clock at host until SIGTERM/SIGINT: BCP refresh every minute, frames pushed
-// when they change. The config page runs for 5 minutes after the start and after a long middle press (its address
-// scrolls once), and with no timeout while the event ID is invalid. The buttons act as on the TC001 only while
-// the user has entered our app in the stock UI (long knob press on it; the knob stays with the stock UI).
+// Shows the modes of the TC001 on the clock at host until SIGTERM/SIGINT; frames pushed when they change. BCP mode:
+// refresh every minute. The config page runs for 5 minutes after the start and after a long middle press (its
+// address scrolls once), and with no timeout while the event ID is invalid. The buttons act as on the TC001 only
+// while the user has entered our app in the stock UI (long knob press on it; the knob stays with the stock UI);
+// inside it a short knob press switches the mode, the middle button does not.
 // After a boot it first waits for the display firmware, a network address and a set clock.
 static int runEvent(const char* host) {
     std::unique_ptr<FrameOutput> output;
@@ -243,6 +247,16 @@ static int runEvent(const char* host) {
     PressDetector minusPress(keys.isPressed(TC002_KEY_MINUS));
     PressDetector middlePress(keys.isPressed(TC002_KEY_MIDDLE));  // long = MID_LONG_PRESS_MS, as the TC001
     PressDetector plusPress(keys.isPressed(TC002_KEY_PLUS));
+    // ---- Modes: BCP (timerMode nullptr), offline, chess clock; the order of the TC001 ----
+    OfflineTimerMode offlineMode;
+    ChessTimerMode chessMode;
+    const ModeId modeIds[] = {MODE_BCP, MODE_OFFLINE, MODE_CHESS};
+    TimerMode* const timerModes[] = {nullptr, &offlineMode, &chessMode};
+    const int modeCount = sizeof(modeIds) / sizeof(modeIds[0]);
+    int modeIndex = findModeIndex(modeIds, modeCount, Config.mode());
+    TimerMode* timerMode = timerModes[modeIndex];
+    if (timerMode) timerMode->enter();
+    logLine("mode: %s", timerMode ? timerMode->name() : BCP_MODE_NAME);
     while (!stopRequested) {
         Config.handleClient();
         bool refreshing = refresher.isRunning();
@@ -250,7 +264,7 @@ static int runEvent(const char* host) {
             refresher.join();
             refreshing = false;
             logLine("refresh: status %d%s", BCPEvent.lastStatus(), refresher.isOk() ? "" : " (failed)");
-            updateScreen(screen, memory);
+            if (!timerMode) updateScreen(screen, memory);
         }
         if (!refreshing && Config.configUpdated) {
             Config.configUpdated = false;
@@ -258,28 +272,38 @@ static int runEvent(const char* host) {
                 logLine("event ID changed");
                 BCPEvent.setID(Config.eventId());
                 refreshNow = true;
-            } else if (screen.state() == DISPLAY_EVENT_COUNTDOWN) {
-                screen.updateCountdown(eventCountdown());  // thresholds
+            }
+            if (timerMode) timerMode->onConfigUpdated();
+            if (screen.state() == DISPLAY_EVENT_COUNTDOWN) {
+                screen.updateCountdown(timerMode ? timerMode->countdown() : eventCountdown());  // thresholds
             }
         }
-        if (!refreshing && (refreshNow || millis() - refreshedAt >= REFRESH_MS)) {
+        if (timerMode) {
+            if (screen.redrawRequested) {  // after the config page address or the mode name
+                screen.redrawRequested = false;
+                screen.showCountdown(timerMode->countdown());
+            }
+        } else if (!refreshing && (refreshNow || millis() - refreshedAt >= REFRESH_MS)) {
             refreshNow = false;
             refreshedAt = millis();
             if (!refresher.start()) logLine("refresh thread not started");
         } else if (!refreshing && screen.redrawRequested) {
-            updateScreen(screen, memory);  // config page address scrolled once
+            updateScreen(screen, memory);  // config page address or mode name finished
         }
         // ---- Buttons ----
         unsigned long now = millis();
         bool wasEntered = focus.isEntered();
         bool wasShown = focus.isShown();
         for (StockLogEvent e = stockLog.next(); e != STOCK_LOG_NONE; e = stockLog.next()) {
-            if (e == STOCK_LOG_APP_SHOWN) focus.onOurAppShown();
+            if (e == STOCK_LOG_APP_SHOWN) focus.onOurAppShown(now);
             if (e == STOCK_LOG_APP_HIDDEN) focus.onOurAppHidden(now);
             if (e == STOCK_LOG_VOLUME) focus.onVolumeLogged();
         }
         keys.update();
-        if (knobPress.update(keys.isPressed(TC002_KEY_KNOB), now) == PRESS_LONG) focus.onKnobLongPress(now);
+        PressKind knob = knobPress.update(keys.isPressed(TC002_KEY_KNOB), now);
+        bool switchMode = knob == PRESS_SHORT && focus.isEntered();
+        if (knob == PRESS_SHORT && !focus.isEntered()) focus.onKnobShortPress();
+        if (knob == PRESS_LONG) focus.onKnobLongPress(now);
         if (focus.isShown() != wasShown) logLine("our app %s", focus.isShown() ? "shown" : "hidden");
         if (focus.isEntered() != wasEntered) logLine("%s our app", focus.isEntered() ? "entered" : "left");
         ButtonEvent button = BUTTON_NONE;
@@ -288,14 +312,34 @@ static int runEvent(const char* host) {
         PressKind middle = middlePress.update(keys.isPressed(TC002_KEY_MIDDLE), now);
         if (middle == PRESS_SHORT) button = BUTTON_MID_SHORT;
         if (middle == PRESS_LONG) button = BUTTON_MID_LONG;
+        if (switchMode) {
+            modeIndex = nextModeIndex(modeIndex, modeCount);
+            timerMode = timerModes[modeIndex];
+            Config.setMode(modeIds[modeIndex]);
+            if (timerMode) timerMode->enter();
+            else refreshNow = true;
+            screen.redrawRequested = false;  // the mode draws when its name finishes
+            screen.showModeName(timerMode ? timerMode->name() : BCP_MODE_NAME, now);
+            logLine("mode: %s", timerMode ? timerMode->name() : BCP_MODE_NAME);
+        }
         if (button != BUTTON_NONE && focus.isEntered()) {
-            if (button == BUTTON_RIGHT) {
+            // as the TC001: a button ends the mode name and does its usual action too
+            if (screen.state() == DISPLAY_MODE_NAME) screen.finishMessage();
+            if (button == BUTTON_MID_LONG) {
+                if (screen.state() != DISPLAY_CONFIG_REQUIRED) {
+                    // with an invalid event ID the page already runs with no timeout and its address loops
+                    Config.startConfigServer();
+                    screen.showConfigPage(nullptr, configPageUrl());
+                    logLine("middle long press: config page for 5 minutes");
+                }
+            } else if (timerMode) {
+                // the short middle press never switches the mode here (lib/core gives TIMER_NEXT_MODE then)
+                if (timerMode->onButton(button)) {
+                    if (screen.state() == DISPLAY_EVENT_COUNTDOWN) screen.updateCountdown(timerMode->countdown());
+                    else if (!isMessageShown(screen.state())) screen.redrawRequested = true;
+                }
+            } else if (button == BUTTON_RIGHT) {
                 refreshNow = true;  // as BcpMode on the TC001
-            } else if (button == BUTTON_MID_LONG && screen.state() != DISPLAY_CONFIG_REQUIRED) {
-                // with an invalid event ID the page already runs with no timeout and its address loops
-                Config.startConfigServer();
-                screen.showConfigPage(nullptr, configPageUrl());
-                logLine("middle long press: config page for 5 minutes");
             }
         }
         if (configPageOpen != Config.isConfigServerRunning()) {

@@ -27,6 +27,10 @@ public:
     // Config page address, as the TC001: with msg (red, once) the address loops (DISPLAY_CONFIG_REQUIRED),
     // without it the address scrolls once (DISPLAY_CONFIG_MESSAGE) and then redrawRequested is set
     void showConfigPage(const char* msg, const std::string& url);
+    // Mode switched: its name for 5 s, or scrolled once when too long; then redrawRequested is set
+    void showModeName(const char* name, unsigned long nowMs);
+    // Ends a mode name or the config page address scrolled once now (a button was pressed)
+    void finishMessage();
 
     // A message shown once finished: the content is to be drawn again (as Hw::redrawRequested)
     bool redrawRequested = false;
@@ -49,6 +53,8 @@ private:
     void drawRoundIndicator(int currentRound, int totalRounds);
 
     std::unique_ptr<ScrollingText> scrollingText_;
-    unsigned long scrollStepAt_ = 0;  // millis() of the last scroll step, 0 = step now
+    unsigned long scrollStepAt_ = 0;
+    bool modeNameShown_ = false;      // a static mode name, ended at modeNameUntil_
+    unsigned long modeNameUntil_ = 0;  // millis() of the last scroll step, 0 = step now
     void startScrolling(const char* text, uint16_t color, bool loop = true);
 };

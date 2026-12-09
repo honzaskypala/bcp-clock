@@ -14,7 +14,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 - [ ] TLS certificate verification of the BCP API on both TC001 and TC002 (both call `setInsecure()` now)
 - [ ] `Hw` implementation for 52x16 on top of `Tc002Screen` (buttons, messages, status overlay) so `src/` modes run on the TC002
 - [ ] TC002: colours tuned for the TC002 panel (now the TC001 values); higher-resolution fonts
-- [ ] TC002: all TC001 modes in `bcpd` (offline timer, chess clock, mode switching by short middle) on top of the entered-app buttons
+- [ ] TC002: acoustic signals at the thresholds (the setting has no effect on the TC002 yet)
 - [ ] TC002: a visible sign on the display while our app is entered (the stock UI shows none)
 - [ ] `lib/gfx`: `GFXanimation::step()`/`draw()` are declared but never defined (pure virtual intended?); links only with optimisation and without RTTI
 - [ ] Autostart: back up mtd3, repack `res` with a bootstrap library that starts our daemon and then the stock `libzkgui.so`; test recovery; reinstall after official OTA updates
@@ -39,6 +39,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] [Feature] `bcpd`: offline mode and chess clock of the TC001 (`tc002/daemon/timermodes.*` over `lib/core`, state and mode saved); inside our app a short knob press switches BCP → offline → chess clock, the middle button no longer switches the mode; mode name for 5 s; the countdown sits in the middle of the height without a round indicator, the chess clock bar at the edge; `AppFocus` tracks the stock UI level, so a long knob press on the menu level no longer counts as entering; README TC002 buttons per mode
 - [x] [TC002] [Feature] `bcpd`: −/middle/+ act as on the TC001 while the user has entered our app in the stock UI (long knob press); entering derived from the stock UI log (`logcat`, `tc002/daemon/stocklog.*`) and the knob (`lib/core/appfocus`, native tests); + = refresh, long middle = config page; the knob stays with the stock UI (the 3 s knob press is gone)
 - [x] [TC002] [Feature] `bcpd`: long knob press (3 s) opens the config page for 5 minutes and scrolls its address, read from `/dev/input` next to the stock UI (`tc002/daemon/inputkeys.*`, `PressDetector` from `lib/core`); buttons and knob mapped in docs/tc002.md "Buttons and knob"; a text scrolled once clears behind it (right padding 8 as on the TC001, before a lit bar stayed after the address)
 - [x] [TC002] [Bugfix] `bcpd`: BCP refresh in its own thread (pthread, 512 KB stack), the display loop keeps running; before, the ~1 s refresh every minute stopped the scrolling text, which then caught up fast
