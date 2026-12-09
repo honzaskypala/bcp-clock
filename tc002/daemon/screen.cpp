@@ -4,6 +4,7 @@
 
 #include "screen.h"
 #include "frameoutput.h"
+#include "f7x12.h"
 #include "fonts.h"
 #include <f4x6.h>
 #include <stdio.h>
@@ -26,18 +27,19 @@ static const int ROUND_INDICATOR_Y = 14;             // rows 14..15
 static const int ROUND_INDICATOR_ROWS = 2;
 static const unsigned long MODE_NAME_MS = 5000;      // a mode name that fits the display is shown this long
 
-// Countdown fonts, the first one whose text fits the width wins: mm:ss in F4x6 2x, h:mm:ss in F3x5 2x with
-// a narrow colon, hh:mm:ss in F4x6 stretched to 1x2 (fonts of the TC001 for now; higher resolution fonts
-// come later)
+// Countdown fonts, the first one allowed for the number of colons whose text fits the width wins: mm:ss in F7x12,
+// h:mm:ss in F7x12 with a narrow colon, hh:mm:ss in F3x5 2x with a narrow colon (46 px), else F4x6 stretched to 1x2
 struct CountdownFont {
     const GFXfont* font;
     uint8_t scaleX, scaleY;
+    int maxColons;  // mm:ss has one, h:mm:ss two
 };
 static const CountdownFont COUNTDOWN_FONTS[] = {
-    {&F4x6, 2, 2},
-    {&F3x5_NarrowColon, 2, 2},
-    {&F4x6, 1, 2},
-    {&F4x6, 1, 1},
+    {&F7x12, 1, 1, 1},
+    {&F7x12_NarrowColon, 1, 1, 2},
+    {&F3x5_NarrowColon, 2, 2, 2},
+    {&F4x6, 1, 2, 2},
+    {&F4x6, 1, 1, 2},
 };
 
 Tc002Screen::Tc002Screen() : canvas_(FRAME_WIDTH, FRAME_HEIGHT) {
@@ -76,7 +78,10 @@ void Tc002Screen::drawCountdown(time_t now) {
     canvas_.setTextColor(color);
     int16_t x1, y1;
     uint16_t w, h;
+    int colons = 0;
+    for (const char* c = view.text; *c; c++) colons += *c == ':';
     for (const CountdownFont& f : COUNTDOWN_FONTS) {
+        if (colons > f.maxColons) continue;
         canvas_.setFont(f.font);
         canvas_.setTextSize(f.scaleX, f.scaleY);
         canvas_.getTextBounds(view.text, 0, COUNTDOWN_BASELINE, &x1, &y1, &w, &h);
