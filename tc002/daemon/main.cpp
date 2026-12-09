@@ -2,11 +2,15 @@
 // (c) 2025 Honza Skýpala
 // WTFPL license applies
 
+#include <fcntl.h>
 #include <signal.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/file.h>
 #include <sys/resource.h>
+#include <sys/stat.h>
 #include <Arduino.h>
 #include <bcpevent.h>
 #include <config.h>
@@ -49,10 +53,33 @@ static int fetchEvent(const char* eventId) {
 // ---- BCP mode on the display ----
 
 static const unsigned long REFRESH_MS = 60000;
+static volatile sig_atomic_t stopRequested = 0;
+static void trimLog();
 
-// Address of the config page: first IPv4 address that is not loopback, and the port of the config server
-static std::string configPageUrl() {
-    std::string ip = "127.0.0.1";
+// A log line with UTC time
+static void logLine(const char* fmt, ...) {
+    time_t now = time(nullptr);
+    char stamp[24];
+    strftime(stamp, sizeof(stamp), "%Y-%m-%d %H:%M:%S", gmtime(&now));
+    printf("%s ", stamp);
+    va_list args;
+    va_start(args, fmt);
+    vprintf(fmt, args);
+    va_end(args);
+    putchar('\n');
+}
+
+// The system clock is set (SNTP of the display firmware); the TC002 starts in 1970 and has no RTC. Same limit as
+// getLocalTime() on the ESP32
+static bool isTimeValid() {
+    time_t now = time(nullptr);
+    struct tm t;
+    return gmtime_r(&now, &t) && t.tm_year > 2016 - 1900;
+}
+
+// First IPv4 address that is not loopback, empty without a network
+static std::string localIp() {
+    std::string ip;
     struct ifaddrs* addrs = nullptr;
     if (getifaddrs(&addrs) == 0) {
         for (struct ifaddrs* a = addrs; a; a = a->ifa_next) {
@@ -66,7 +93,13 @@ static std::string configPageUrl() {
         }
         freeifaddrs(addrs);
     }
-    return "http://" + ip + ":" + std::to_string(WebServer::port80Replacement);
+    return ip;
+}
+
+// Address of the config page: local IP address and the port of the config server
+static std::string configPageUrl() {
+    std::string ip = localIp();
+    return "http://" + (ip.empty() ? std::string("127.0.0.1") : ip) + ":" + std::to_string(WebServer::port80Replacement);
 }
 
 static CountdownDisplay eventCountdown() {
@@ -124,18 +157,28 @@ static void updateScreen(Tc002Screen& screen, DisplayMemory& memory) {
     }
 }
 
-// Shows the configured event on the clock at host until killed: BCP refresh every minute, frames pushed when
-// they change. The stock firmware reports no buttons to start the config page, so it runs for 5 minutes after
-// the start (a power cycle opens it again; its address scrolls once) and while the event ID is invalid
+// Shows the configured event on the clock at host until SIGTERM/SIGINT: BCP refresh every minute, frames pushed
+// when they change. The stock firmware reports no buttons to start the config page, so it runs for 5 minutes
+// after the start (a power cycle opens it again; its address scrolls once) and while the event ID is invalid.
+// After a boot it first waits for the display firmware, a network address and a set clock.
 static int runEvent(const char* host) {
     std::unique_ptr<FrameOutput> output;
-    while (!(output = detectFrameOutput(host, "bcp"))) {
-        printf("no display firmware API at %s, retrying\n", host);
-        sleep(5);
+    bool logged = false;
+    while (!stopRequested && !(output = detectFrameOutput(host, "bcp"))) {
+        if (!logged) logLine("no display firmware API at %s yet, retrying", host);
+        logged = true;
+        sleep(2);
     }
-    printf("display firmware: %s, settings in %s\n", output->name(), Preferences::storageDir().c_str());
+    logged = false;
+    while (!stopRequested && (localIp().empty() || !isTimeValid())) {
+        if (!logged) logLine("waiting for a network address and the time");
+        logged = true;
+        sleep(1);
+    }
+    if (stopRequested) return 0;
+    logLine("display firmware: %s, settings in %s", output->name(), Preferences::storageDir().c_str());
     Config.startConfigServer();
-    printf("config page: %s\n", configPageUrl().c_str());
+    logLine("config page: %s", configPageUrl().c_str());
     BCPEvent.setID(Config.eventId());
     Tc002Screen screen;
     screen.showConfigPage(nullptr, configPageUrl());
@@ -143,12 +186,12 @@ static int runEvent(const char* host) {
     DisplayMemory memory;
     unsigned long refreshedAt = 0;
     bool refreshNow = true;
-    for (;;) {
+    while (!stopRequested) {
         Config.handleClient();
         if (Config.configUpdated) {
             Config.configUpdated = false;
             if (Config.eventId() != BCPEvent.fullId()) {
-                printf("event ID changed\n");
+                logLine("event ID changed");
                 BCPEvent.setID(Config.eventId());
                 refreshNow = true;
             } else if (screen.state() == DISPLAY_EVENT_COUNTDOWN) {
@@ -159,30 +202,96 @@ static int runEvent(const char* host) {
             refreshNow = false;
             refreshedAt = millis();
             bool ok = BCPEvent.refreshData();
-            printf("refresh: status %d%s\n", BCPEvent.lastStatus(), ok ? "" : " (failed)");
+            logLine("refresh: status %d%s", BCPEvent.lastStatus(), ok ? "" : " (failed)");
             updateScreen(screen, memory);
         } else if (screen.redrawRequested) {
             updateScreen(screen, memory);  // config page address scrolled once
         }
         if (configPageOpen != Config.isConfigServerRunning()) {
             configPageOpen = !configPageOpen;
-            printf("config page %s\n", configPageOpen ? "opened" : "closed");
+            logLine("config page %s", configPageOpen ? "opened" : "closed");
         }
         if (screen.tick(millis(), time(nullptr)) && !output->show(screen.frame())) {
-            printf("frame refused\n");
+            logLine("frame refused");
         }
+        trimLog();
         usleep(20000);
+    }
+    logLine("stopping");
+    Config.stopConfigServer();
+    output->remove();
+    return 0;
+}
+
+// ---- Started by the bootstrap of the res image ----
+
+static const char* LOG_PATH = "/tmp/bcpd.log";       // RAM, not the flash
+static const char* PID_PATH = "/tmp/bcpd.pid";       // locked by the running instance
+static const off_t LOG_LIMIT = 256 * 1024;
+static bool trimLogEnabled = false;
+
+// The log in /tmp is emptied when it grows over the limit (a daemon running for weeks)
+static void trimLog() {
+    struct stat st;
+    if (trimLogEnabled && fstat(STDOUT_FILENO, &st) == 0 && st.st_size > LOG_LIMIT) {
+        fflush(stdout);
+        if (ftruncate(STDOUT_FILENO, 0) == 0) logLine("log trimmed");
     }
 }
 
+// Detached from the caller (setsid, also when started from an adb shell), output to the log, one instance only:
+// the bootstrap starts the daemon again whenever the stock UI restarts. A second instance waits up to 10 s for
+// the lock (a daemon being replaced is stopping), then gives up.
+static int runFromBootstrap() {
+    signal(SIGHUP, SIG_IGN);  // the caller's session may end before setsid() in the child
+    pid_t pid = fork();
+    if (pid < 0) return 1;
+    if (pid > 0) return 0;
+    setsid();
+    for (int fd = 3; fd < 1024; fd++) close(fd);  // nothing inherited from the stock UI or the shell
+    int nul = open("/dev/null", O_RDONLY);
+    if (nul >= 0) {
+        dup2(nul, STDIN_FILENO);
+        if (nul > STDERR_FILENO) close(nul);
+    }
+    int log = open(LOG_PATH, O_WRONLY | O_CREAT | O_APPEND, 0644);
+    if (log >= 0) {
+        dup2(log, STDOUT_FILENO);
+        dup2(log, STDERR_FILENO);
+        if (log > STDERR_FILENO) close(log);
+        trimLogEnabled = true;
+    }
+    int lock = open(PID_PATH, O_RDWR | O_CREAT, 0644);
+    if (lock < 0) return 1;
+    int tries = 0;
+    while (flock(lock, LOCK_EX | LOCK_NB) != 0) {
+        if (++tries > 100) {
+            logLine("another instance runs, exiting");
+            return 0;
+        }
+        usleep(100000);
+    }
+    char text[16];
+    int len = snprintf(text, sizeof(text), "%d\n", (int)getpid());
+    if (ftruncate(lock, 0) != 0 || write(lock, text, len) != len) return 1;
+    logLine("bcpd " BCP_VERSION " started, pid %d", (int)getpid());
+    return runEvent("127.0.0.1");  // the display firmware runs on this device
+}
+
 static int printUsage(const char* name) {
-    fprintf(stderr, "Usage: %s --version | --fetch <event id or URL> | --run <clock host>\n"
+    fprintf(stderr, "Usage: %s --version | --fetch <event id or URL> | --run <clock host> | --from-bootstrap\n"
                     "Settings in $BCP_DATA_DIR (default /data/bcp), config page on port $BCP_CONFIG_PORT (default 8080)\n", name);
     return 1;
 }
 
+static void requestStop(int) {
+    stopRequested = 1;
+}
+
 int main(int argc, char** argv) {
     signal(SIGPIPE, SIG_IGN);  // a closed connection must not kill the daemon
+    signal(SIGTERM, requestStop);  // removes the app from the display before exiting
+    signal(SIGINT, requestStop);
     setvbuf(stdout, nullptr, _IOLBF, 0);  // log lines appear at once also in a pipe or file
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
         printf("bcpd " BCP_VERSION "\n");
@@ -196,6 +305,9 @@ int main(int argc, char** argv) {
     }
     if (argc == 3 && strcmp(argv[1], "--run") == 0) {
         return runEvent(argv[2]);
+    }
+    if (argc == 2 && strcmp(argv[1], "--from-bootstrap") == 0) {
+        return runFromBootstrap();
     }
     return printUsage(argv[0]);
 }

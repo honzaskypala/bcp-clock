@@ -14,6 +14,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 - [ ] TLS certificate verification of the BCP API on both TC001 and TC002 (both call `setInsecure()` now)
 - [ ] `Hw` implementation for 52x16 on top of `Tc002Screen` (buttons, messages, status overlay) so `src/` modes run on the TC002
 - [ ] TC002: colours tuned for the TC002 panel (now the TC001 values); higher-resolution fonts
+- [ ] TC002: BCP refresh in a worker thread of `bcpd` (now it blocks the loop ~1 s every minute: scrolling text stops, then catches up fast); after the long-run test
 - [ ] TC002: open the config page by a button read from `/dev/input` (the stock firmware reports no buttons; now 5 minutes after the start)
 - [ ] `lib/gfx`: `GFXanimation::step()`/`draw()` are declared but never defined (pure virtual intended?); links only with optimisation and without RTTI
 - [ ] Autostart: back up mtd3, repack `res` with a bootstrap library that starts our daemon and then the stock `libzkgui.so`; test recovery; reinstall after official OTA updates
@@ -38,6 +39,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] [Feature] Daemon phase 5: `bcpd --from-bootstrap` (detached, log in `/tmp/bcpd.log` trimmed over 256 KB, single instance via `/tmp/bcpd.pid`, waits for the display firmware, network and clock, clean stop on SIGTERM removes the app); `tools/tc002_deploy.sh` builds, installs to `/data/bcp` and restarts it; installed on our TC002, starts at boot (3 s, ready ~11 s); docs/tc002.md "Deploy and autostart"
 - [x] [TC002] [Feature] Daemon phase 4: `lib/config` unchanged over shims (`Preferences` in `$BCP_DATA_DIR/settings.json`, default `/data/bcp`, atomic writes; own small `WebServer` on port 8080 instead of cpp-httplib; FreeRTOS mutex, NVS, `Serial`, `WifiMgr` stand-ins); `bcpd --run <clock>` takes the event from the settings, the config page runs 5 minutes after the start (its address scrolls once) and with no timeout while the event ID is invalid (no buttons on the stock firmware), a saved event is fetched at once; tested on the TC002 from `/tmp`; TC001 firmware byte-identical; docs/tc002.md "Settings and config page"
 - [x] [TC002] [Feature] Daemon phase 3: 52×16 rendering with Adafruit_GFX and `lib/gfx` unchanged (`Tc002Screen`), layout agreed with the user (countdown 12 px high on top: mm:ss F4x6 2×, h:mm:ss F3x5 2× with a narrow colon, hh:mm:ss F4x6 1×2; round indicator on the two bottom rows, centred), frame output to the stock custom app (`db`) or AWTRIX NG (`bitmap`, untested) with auto-detection; `bcpd --run <clock> <event>` shows a live event on the TC002 (CPU ~0.2 %, RSS 832 KB); TC001 firmware byte-identical; docs/tc002.md "Display layout"
 - [x] [TC002] [Build] Daemon phase 2: `lib/bcp` compiles unchanged for Linux over a shim `HTTPClient`/`WiFiClientSecure` (mbedTLS 3.6 LTS, HTTP/1.0, 5 s timeouts) plus `Stream`/`Print`; no certificate verification, as on the TC001; `bcpd --fetch <id>` fetches a live event on the TC002 in ~1.4 s with 748 KB peak RSS (binary 634 KB); TC001 firmware byte-identical; docs/tc002.md "Daemon `bcpd`: build"
