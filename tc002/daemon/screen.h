@@ -21,8 +21,8 @@ public:
     void showCountdown(const CountdownDisplay& countdown);
     // New data of the countdown shown (refresh, pause)
     void updateCountdown(const CountdownDisplay& countdown);
-    void showEventName(const String& name);   // scrolled in a loop
-    void showEventRound(int round);           // "Round N"
+    void showEventName(const String& name);   // scrolled in a loop, F4x6Text
+    void showEventRound(int round);           // "Round N", F4x6Text
     void showMessage(const char* text, uint16_t color, DisplayState state);  // scrolled in a loop
     // Config page address, as the TC001: with msg (red, once) the address loops (DISPLAY_CONFIG_REQUIRED),
     // without it the address scrolls once (DISPLAY_CONFIG_MESSAGE) and then redrawRequested is set
@@ -56,5 +56,6 @@ private:
     unsigned long scrollStepAt_ = 0;
     bool modeNameShown_ = false;      // a static mode name, ended at modeNameUntil_
     unsigned long modeNameUntil_ = 0;  // millis() of the last scroll step, 0 = step now
-    void startScrolling(const char* text, uint16_t color, bool loop = true);
+    // large: F4x6Text (event name), else F3x5 (messages)
+    void startScrolling(const char* text, uint16_t color, bool loop = true, bool large = false);
 };

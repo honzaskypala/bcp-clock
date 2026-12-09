@@ -4,6 +4,7 @@
 
 #include "screen.h"
 #include "frameoutput.h"
+#include "f4x6text.h"
 #include "f7x12.h"
 #include "fonts.h"
 #include <f4x6.h>
@@ -22,6 +23,7 @@ static const uint16_t COLOR_DARKGRAY = 0x10A2;       // (20, 20, 20)
 static const unsigned long SCROLL_STEP_MS = 100;     // as the TC001
 static const uint16_t ONCE_RPAD = 8;                 // a text scrolled once must clear behind it, as the TC001
 static const int TEXT_BASELINE = 10;                 // 5 px font 1x: rows 5..9
+static const int LARGE_TEXT_BASELINE = 11;           // F4x6Text: capitals rows 5..10, accents up to row 2, descenders to 12
 static const int COUNTDOWN_BASELINE = 12;            // 12 px high countdown: rows 0..11
 static const int ROUND_INDICATOR_Y = 14;             // rows 14..15
 static const int ROUND_INDICATOR_ROWS = 2;
@@ -125,9 +127,10 @@ void Tc002Screen::drawRoundIndicator(int currentRound, int totalRounds) {
 
 // ---- Texts ----
 
-void Tc002Screen::startScrolling(const char* text, uint16_t color, bool loop) {
+void Tc002Screen::startScrolling(const char* text, uint16_t color, bool loop, bool large) {
     canvas_.fillScreen(COLOR_BLACK);
-    scrollingText_.reset(new ScrollingText(&canvas_, text, 0, TEXT_BASELINE, &F3x5[0], true, color,
+    scrollingText_.reset(new ScrollingText(&canvas_, text, 0, large ? LARGE_TEXT_BASELINE : TEXT_BASELINE,
+                                           large ? &F4x6Text[0] : &F3x5[0], true, color,
                                            FRAME_WIDTH, loop ? DEFAULT_RPAD : ONCE_RPAD, loop));
     scrollStepAt_ = 0;
     changed_ = true;
@@ -135,7 +138,7 @@ void Tc002Screen::startScrolling(const char* text, uint16_t color, bool loop) {
 
 void Tc002Screen::showEventName(const String& name) {
     state_ = DISPLAY_EVENT_NAME;
-    startScrolling(name.c_str(), COLOR_WHITE);
+    startScrolling(name.c_str(), COLOR_WHITE, true, true);  // F4x6Text: readable from a distance
 }
 
 void Tc002Screen::showMessage(const char* text, uint16_t color, DisplayState state) {
@@ -161,21 +164,14 @@ void Tc002Screen::showEventRound(int round) {
     char text[20];
     snprintf(text, sizeof(text), "Round %d", round);
     canvas_.fillScreen(COLOR_BLACK);
-    canvas_.setFont(&F3x5[0]);
+    canvas_.setFont(&F4x6Text[0]);  // as the event name
+    canvas_.setTextSize(1);
     canvas_.setTextColor(COLOR_WHITE);
     int16_t x1, y1;
     uint16_t w, h;
-    int baseline = COUNTDOWN_BASELINE;  // 2x if it fits, else 1x
-    canvas_.setTextSize(2);
-    canvas_.getTextBounds(text, 0, baseline, &x1, &y1, &w, &h);
-    if (w > FRAME_WIDTH) {
-        baseline = TEXT_BASELINE;
-        canvas_.setTextSize(1);
-        canvas_.getTextBounds(text, 0, baseline, &x1, &y1, &w, &h);
-    }
-    canvas_.setCursor((FRAME_WIDTH - (int)w) / 2 - x1, baseline);
+    canvas_.getTextBounds(text, 0, LARGE_TEXT_BASELINE, &x1, &y1, &w, &h);
+    canvas_.setCursor((FRAME_WIDTH - (int)w) / 2 - x1, LARGE_TEXT_BASELINE);
     canvas_.print(text);
-    canvas_.setTextSize(1);
     changed_ = true;
 }
 
