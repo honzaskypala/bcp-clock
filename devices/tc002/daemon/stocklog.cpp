@@ -39,8 +39,9 @@ void StockLog::start() {
 #endif
         signal(SIGPIPE, SIG_DFL);           // the daemon ignores it; logcat must end on a closed pipe
         dup2(fds[1], STDOUT_FILENO);
-        close(fds[0]);
-        close(fds[1]);
+        // nothing else of the daemon: an inherited listening socket of the config page would keep its port taken
+        // after the daemon closed it, and the lock of the PID file would outlive the daemon
+        for (int fd = 3; fd < 1024; fd++) close(fd);
         // only lines from now on (-T 1), brief format, zkgui info and above
         execl(LOGCAT_PATH, "logcat", "-T", "1", "-v", "brief", "zkgui:I", "*:S", (char*)nullptr);
         _exit(127);
