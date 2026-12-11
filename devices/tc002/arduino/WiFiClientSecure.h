@@ -8,8 +8,8 @@
 #include <stdint.h>
 #include "Stream.h"
 
-// Without setInsecure() the server certificate must verify, but there are no trusted CAs (same as the TC001
-// firmware, which always calls setInsecure()), so the handshake fails.
+// The server certificate must chain to a root CA given by setCACert() (concatenated PEM, kept by pointer as on the
+// ESP32), unless setInsecure() turns verification off. Without either the handshake fails.
 class WiFiClientSecure : public Stream {
 public:
     WiFiClientSecure() = default;
@@ -18,6 +18,7 @@ public:
     WiFiClientSecure& operator=(const WiFiClientSecure&) = delete;
 
     void setInsecure() { insecure_ = true; }
+    void setCACert(const char* rootCaPem) { rootCaPem_ = rootCaPem; }
 
     int connect(const char* host, uint16_t port);  // 1 = connected (TLS handshake done), 0 = failed
     bool connected() const { return tls_ != nullptr; }
@@ -30,4 +31,5 @@ private:
     struct Tls;
     Tls* tls_ = nullptr;
     bool insecure_ = false;
+    const char* rootCaPem_ = nullptr;
 };

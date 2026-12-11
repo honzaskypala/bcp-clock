@@ -46,9 +46,13 @@ public:
     // Simulates connection errors (requestBcp returns -1)
     void setNetworkFailing(bool fail) { failNetwork_ = fail; }
     inline bool isNetworkFailing() const { return failNetwork_; }
+    // Verifies the BCP certificate against a wrong root CA, so every request fails in the TLS handshake
+    void setWrongRootCa(bool wrong) { wrongRootCa_ = wrong; }
+    inline bool isWrongRootCa() const { return wrongRootCa_; }
 private:
     bool fake_ = false;
     bool failNetwork_ = false;
+    bool wrongRootCa_ = false;
 #endif
 
 private:

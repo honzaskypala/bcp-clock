@@ -6,6 +6,7 @@
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <bcpparse.h>
+#include <bcproots.h>
 #include <snapshot.h>
 
 // ---- Event ID related ----
@@ -98,7 +99,12 @@ int CBCPEvent::requestBcp(const String& path, void (CBCPEvent::*onBody)(Stream&)
     if (failNetwork_) return HTTPC_ERROR_CONNECTION_REFUSED;
 #endif
     WiFiClientSecure client;
-    client.setInsecure();
+#ifdef BCP_DEV
+    // A trusted root that does not sign the BCP certificate: the handshake must fail
+    client.setCACert(wrongRootCa_ ? BCP_WRONG_ROOT_CA_PEM : BCP_ROOT_CAS_PEM);
+#else
+    client.setCACert(BCP_ROOT_CAS_PEM);
+#endif
 
     HTTPClient http;
     if (!http.begin(client, "https://newprod-api.bestcoastpairings.com" + path)) {
