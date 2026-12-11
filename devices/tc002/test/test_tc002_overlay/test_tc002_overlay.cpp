@@ -77,8 +77,33 @@ void test_icon_replaces_content() {
     clearFrame(0xFFFF);
     drawOverlay(frame, overlayState(input, 5000, DISPLAY_EVENT_COUNTDOWN));
     TEST_ASSERT_EQUAL_HEX16(0, pixel(0, 0));         // cleared
-    TEST_ASSERT_EQUAL_HEX16(0xF800, pixel(13, 1));   // top edge of the battery body, 2x
-    TEST_ASSERT_EQUAL_HEX16(0xF800, pixel(14, 2));
+    TEST_ASSERT_EQUAL_HEX16(0xFFFF, pixel(3, 2));    // top edge of the battery body
+    TEST_ASSERT_EQUAL_HEX16(0, pixel(2, 2));         // its rounded corner
+    TEST_ASSERT_EQUAL_HEX16(0xF800, pixel(4, 4));    // the last bit of charge
+}
+
+static bool frameHasColor(uint16_t color) {
+    for (uint16_t p : frame) {
+        if (p == color) return true;
+    }
+    return false;
+}
+
+void test_icons_colors() {
+    static const struct { int icon; uint16_t colors[2]; } cases[] = {
+        {TC002_ICON_BATTERY, {0xFFFF, 0xF800}},  // white battery, red charge and "LOW"
+        {TC002_ICON_WIFI, {0xDC60, 0xF800}},     // amber fan, red strike-through and "WiFi"
+        {TC002_ICON_BCP, {0xF81F, 0xF81F}},      // magenta plug and socket
+    };
+    for (const auto& c : cases) {
+        OverlayState state;
+        state.icon = c.icon;
+        clearFrame(0x1234);
+        drawOverlay(frame, state);
+        TEST_ASSERT_FALSE(frameHasColor(0x1234));  // the whole frame replaced
+        TEST_ASSERT_TRUE(frameHasColor(c.colors[0]));
+        TEST_ASSERT_TRUE(frameHasColor(c.colors[1]));
+    }
 }
 
 void test_no_icon_while_message_shown() {
@@ -113,6 +138,7 @@ int main() {
     RUN_TEST(test_blink_changes_state);
     RUN_TEST(test_icon_cycle_alternates_with_content);
     RUN_TEST(test_icon_replaces_content);
+    RUN_TEST(test_icons_colors);
     RUN_TEST(test_no_icon_while_message_shown);
     RUN_TEST(test_battery_levels);
     RUN_TEST(test_battery_hysteresis);

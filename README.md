@@ -193,10 +193,10 @@ the two bottom rows; without it (offline mode, chess clock) the countdown sits i
 The event name and `Round N` use a larger font than on the TC001, readable from a distance.
 
 Low battery: at 20 % the top-left LED blinks red; at 10 % the display alternates every 5 seconds between the
-normal content and a red empty battery icon; plug in the USB cable. Connection problems are shown as on the
-TC001 (amber or magenta LED, after about 4 minutes the WiFi or plug icon), but the TC002 does not reboot: its
-WiFi belongs to the clock's own firmware. Meanwhile the countdown keeps running from the last data. The LEDs
-of these warnings are stacked from the top; the green LED of an entered app sits below them.
+normal content and an empty battery icon with a red "LOW"; plug in the USB cable. Connection problems are shown as
+on the TC001 (amber or magenta LED, after about 4 minutes the WiFi or plug icon, drawn for the finer display), but
+the TC002 does not reboot: its WiFi belongs to the clock's own firmware. Meanwhile the countdown keeps running from
+the last data. The LEDs of these warnings are stacked from the top; the green LED of an entered app sits below them.
 
 ## Controls
 

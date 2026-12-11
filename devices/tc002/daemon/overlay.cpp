@@ -4,52 +4,72 @@
 
 #include "overlay.h"
 
-#include <string.h>
 #include <statusalert.h>
 #include "frameoutput.h"
 
-// RGB565, as the TC001
+// RGB565, as the TC001 (amber differs)
 static const uint16_t COLOR_RED = 0xF800;
-static const uint16_t COLOR_AMBER = 0xFC60;    // (255, 140, 0)
+static const uint16_t COLOR_WHITE = 0xFFFF;
+static const uint16_t COLOR_AMBER = 0xDC60;    // (224, 140, 0): further from red on the panel than the TC001 one
 static const uint16_t COLOR_MAGENTA = 0xF81F;
 static const uint16_t COLOR_ENTERED = 0x0300;  // dim green (0, 96, 0)
 
-// The icons of the TC001, drawn twice as large
-static const uint8_t batteryIcon[] = {  // 15x7, empty battery with "LoW"
-    0x7F, 0xFE,  // .##############
-    0x40, 0x02,  // .#............#
-    0xD1, 0x2A,  // ##.#...#..#.#.#
-    0xD2, 0xBA,  // ##.#..#.#.###.#
-    0xD9, 0x3A,  // ##.##..#..###.#
-    0x40, 0x02,  // .#............#
-    0x7F, 0xFE   // .##############
-};
-static const uint8_t wifiIcon[] = {  // 8x7
-    0x3C,  // ..####..
-    0x42,  // .#....#.
-    0x18,  // ...##...
-    0x24,  // ..#..#..
-    0x00,  // ........
-    0x18,  // ...##...
-    0x18   // ...##...
-};
-static const uint8_t wifiOffText[] = {  // 25x8, drawn over wifiIcon: strike-through and "Wi-Fi"
-    0x01, 0x00, 0x00, 0x00,  // .......#.................
-    0x02, 0x00, 0x00, 0x00,  // ......#..................
-    0x04, 0x55, 0x0E, 0x80,  // .....#...#.#.#.#....###.#
-    0x08, 0x54, 0x08, 0x00,  // ....#....#.#.#......#....
-    0x10, 0x55, 0x6C, 0x80,  // ...#.....#.#.#.#.##.##..#
-    0x20, 0x55, 0x08, 0x80,  // ..#......#.#.#.#....#...#
-    0x40, 0x29, 0x08, 0x80,  // .#........#.#..#....#...#
-    0x80, 0x00, 0x00, 0x00   // #........................
-};
-static const uint8_t bcpIcon[] = {  // 24x5, unplugged plug and socket
-    0x0F, 0x03, 0xC0,  // ....####......####......
-    0x0F, 0xE1, 0xC0,  // ....#######....###......
-    0xFF, 0x03, 0xFF,  // ########......##########
-    0x0F, 0xE1, 0xC0,  // ....#######....###......
-    0x0F, 0x03, 0xC0   // ....####......####......
-};
+// Alert icons in the full resolution, one character per pixel:
+// '.' off, W white, R red, A amber, M magenta
+static const char batteryIcon[] =  // empty battery, the last bit of charge red, "LOW"
+    "...................................................."
+    "...................................................."
+    "...WWWWWWWWWWWWWWWWWWWWWW..........................."
+    "..W......................W.........................."
+    "..W.RRR..................W.........................."
+    "..W.RRR..................WWW...R......RRR..R...R...."
+    "..W.RRR..................WWW...R.....R...R.R...R...."
+    "..W.RRR..................WWW...R.....R...R.R...R...."
+    "..W.RRR..................WWW...R.....R...R.R.R.R...."
+    "..W.RRR..................WWW...R.....R...R.R.R.R...."
+    "..W.RRR..................WWW...R.....R...R.RR.RR...."
+    "..W.RRR..................W.....RRRRR..RRR..R...R...."
+    "..W......................W.........................."
+    "...WWWWWWWWWWWWWWWWWWWWWW..........................."
+    "...................................................."
+    "....................................................";
+static_assert(sizeof(batteryIcon) == FRAME_WIDTH * FRAME_HEIGHT + 1, "batteryIcon: 52x16");
+static const char wifiIcon[] =  // WiFi fan struck through, "WiFi"
+    "...................................................."
+    "......................RR............................"
+    ".....................RR............................."
+    "............AAAAA..RRR.............................."
+    "..........AA.....ARR................................"
+    "........AA.......RRAA........R...R.R.RRRR.R........."
+    ".......A....AAARRR...A.......R...R...R.............."
+    "......A...AA..RR.AA...A......R...R.R.R....R........."
+    ".........A...RR....A.........R.R.R.R.RRR..R........."
+    "...........RRRAA.............R.R.R.R.R....R........."
+    "..........RRA...A............RR.RR.R.R....R........."
+    ".........RR..................R...R.R.R....R........."
+    ".......RRR...AAA...................................."
+    "......RR.....AAA...................................."
+    ".....RR............................................."
+    "....................................................";
+static_assert(sizeof(wifiIcon) == FRAME_WIDTH * FRAME_HEIGHT + 1, "wifiIcon: 52x16");
+static const char bcpIcon[] =  // unplugged plug and socket
+    "...................................................."
+    "...................................................."
+    "...............................MMMMMM..............."
+    ".............MMMMMM...........MMMMMMMM.............."
+    "............MMMMMMMM..........MMMMMMMM.............."
+    "............MMMMMMMMMMMMM........MMMMM.............."
+    "............MMMMMMMMMMMMM........MMMMM.............."
+    "...MMMMMMMMMMMMMMMMM..........MMMMMMMMMMMMMMMMMMM..."
+    "...MMMMMMMMMMMMMMMMM..........MMMMMMMMMMMMMMMMMMM..."
+    "............MMMMMMMMMMMMM........MMMMM.............."
+    "............MMMMMMMMMMMMM........MMMMM.............."
+    "............MMMMMMMM..........MMMMMMMM.............."
+    ".............MMMMMM...........MMMMMMMM.............."
+    "...............................MMMMMM..............."
+    "...................................................."
+    "....................................................";
+static_assert(sizeof(bcpIcon) == FRAME_WIDTH * FRAME_HEIGHT + 1, "bcpIcon: 52x16");
 
 // ---- State ----
 
@@ -77,36 +97,22 @@ OverlayState overlayState(const OverlayInput& input, unsigned long ms, DisplaySt
 
 // ---- Drawing ----
 
-static void drawBitmap2x(uint16_t* frame, int x, int y, const uint8_t* bitmap, int w, int h, uint16_t color) {
-    int bytesPerRow = (w + 7) / 8;
-    for (int row = 0; row < h; row++) {
-        for (int col = 0; col < w; col++) {
-            if (!(bitmap[row * bytesPerRow + col / 8] & (0x80 >> (col % 8)))) continue;
-            for (int dy = 0; dy < 2; dy++) {
-                for (int dx = 0; dx < 2; dx++) {
-                    int px = x + 2 * col + dx, py = y + 2 * row + dy;
-                    if (px >= 0 && px < FRAME_WIDTH && py >= 0 && py < FRAME_HEIGHT) frame[py * FRAME_WIDTH + px] = color;
-                }
-            }
+static void drawIcon(uint16_t* frame, const char* icon) {
+    for (int i = 0; i < FRAME_WIDTH * FRAME_HEIGHT; i++) {
+        switch (icon[i]) {
+            case 'W': frame[i] = COLOR_WHITE; break;
+            case 'R': frame[i] = COLOR_RED; break;
+            case 'A': frame[i] = COLOR_AMBER; break;
+            case 'M': frame[i] = COLOR_MAGENTA; break;
+            default:  frame[i] = 0; break;
         }
     }
 }
 
 void drawOverlay(uint16_t* frame, const OverlayState& state) {
     if (state.icon >= 0) {
-        memset(frame, 0, FRAME_WIDTH * FRAME_HEIGHT * sizeof(uint16_t));
-        switch (state.icon) {
-            case TC002_ICON_BATTERY:  // 30x14
-                drawBitmap2x(frame, 11, 1, batteryIcon, 15, 7, COLOR_RED);
-                break;
-            case TC002_ICON_WIFI:  // 50x16
-                drawBitmap2x(frame, 1, 2, wifiIcon, 8, 7, COLOR_AMBER);
-                drawBitmap2x(frame, 1, 0, wifiOffText, 25, 8, COLOR_RED);
-                break;
-            case TC002_ICON_BCP:  // 48x10
-                drawBitmap2x(frame, 2, 3, bcpIcon, 24, 5, COLOR_MAGENTA);
-                break;
-        }
+        static const char* const icons[TC002_ICON_COUNT] = {batteryIcon, wifiIcon, bcpIcon};
+        drawIcon(frame, icons[state.icon]);
         return;
     }
     static const uint16_t indicatorColors[TC002_INDICATOR_COUNT] = {COLOR_RED, COLOR_AMBER, COLOR_MAGENTA};
