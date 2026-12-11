@@ -10,7 +10,6 @@
 
 ## TC002 support (see docs/tc002.md)
 Requirements: stock firmware and its apps stay, BCP Clock is an extra app; everything runs on the clock (no NAS/PC). Device available since 2026-12 (firmware 2.0.4).
-- [ ] TC002: does a custom app join the automatic carousel or only via `switchDiyApp`? real frame rate of the display
 - [ ] TC002: colours tuned for the TC002 panel (now the TC001 values); higher-resolution fonts
 - [ ] TC002: recovery test (reset key / zkdaemon recovery reflash the older `res`); reinstall after official OTA updates
 - [ ] TC002: installer for end users (today developer tools, adb and flashing `res`)
@@ -36,6 +35,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] [Research] Carousel and frame rate: the stock carousel (`carouselSpeed`) rotates the apps inside a menu and leaves our custom app alone (reached only with the knob, stays once shown); the stock UI drives the panel at ~10 frames/s (SPI counter); docs/tc002.md "Carousel and frame rate"
 - [x] [TC002] Low battery and connection warnings as on the TC001: status overlay `daemon/overlay.*` (indicators in the left column, TC001 icons drawn 2x, 5 s icon cycle, the entered badge below the indicators), battery percent from the bootstrap UI service every 10 s (≤ 20 % indicator, ≤ 10 % icon, 2 % hysteresis), `BCP_FEATURE_CONNECTION_MONITOR` on for the TC002 with the reboot only logged; shim `Print::printf`; test `test_tc002_overlay`; README and docs/tc002.md updated
 - [x] [TC002] Acoustic signals at the thresholds as on the TC001: `Tc002Screen` detects the crossings at each redraw (`beepRequest`, none at the first redraw or for a timer not started), `Tc002Hw` plays the `lib/core/countdown` pattern with the stock alarm sound through the bootstrap UI service (`daemon/uiservice.*`); test `test_tc002_screen`; tested by the user on our unit; README and docs/tc002.md updated
 - [x] [TC002] Bootstrap UI service: `libbcpboot.so` (inside the stock UI process) answers one-byte commands on the abstract UNIX datagram socket `bcp-ui`: start/stop the stock alarm sound (`awtrix::AudioManager`) and the battery percent (`awtrix::McuManager`), looked up with `dlsym`; the UI keeps the audio output and the MCU, so the daemon cannot reach them itself; volatile test on our unit (no flash); `tools/tc002_build_res.sh` links `libpthread`/`libdl`; docs/tc002.md "UI service in the bootstrap"
