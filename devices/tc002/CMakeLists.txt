@@ -110,7 +110,7 @@ target_include_directories(modes PUBLIC ${REPO_ROOT}/lib/modes ${REPO_ROOT}/lib/
 target_link_libraries(modes PUBLIC bcp config core features)
 
 add_executable(bcpd daemon/main.cpp daemon/frameoutput.cpp daemon/inputkeys.cpp daemon/localhttp.cpp
-    daemon/logline.cpp daemon/screen.cpp daemon/stocklog.cpp daemon/tc002hw.cpp)
+    daemon/logline.cpp daemon/screen.cpp daemon/stocklog.cpp daemon/tc002hw.cpp daemon/uiservice.cpp)
 target_compile_definitions(bcpd PRIVATE BCP_VERSION="${BCP_VERSION}")
 find_package(Threads REQUIRED)
 target_link_libraries(bcpd PRIVATE modes bcp gfx config Threads::Threads)
@@ -139,4 +139,8 @@ if(BCP_TESTS)
     target_link_libraries(test_bcp_tls PRIVATE bcp unity mbedtls)
     add_test(NAME test_bcp_tls COMMAND test_bcp_tls)
     set_tests_properties(test_bcp_tls PROPERTIES LABELS network)
+
+    add_executable(test_tc002_screen test/test_tc002_screen/test_tc002_screen.cpp daemon/screen.cpp)
+    target_link_libraries(test_tc002_screen PRIVATE gfx core unity)
+    add_test(NAME test_tc002_screen COMMAND test_tc002_screen)
 endif()

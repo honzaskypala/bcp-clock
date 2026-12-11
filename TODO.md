@@ -12,7 +12,6 @@
 Requirements: stock firmware and its apps stay, BCP Clock is an extra app; everything runs on the clock (no NAS/PC). Device available since 2026-12 (firmware 2.0.4).
 - [ ] TC002: does a custom app join the automatic carousel or only via `switchDiyApp`? real frame rate of the display
 - [ ] TC002: colours tuned for the TC002 panel (now the TC001 values); higher-resolution fonts
-- [ ] TC002: acoustic signals at the thresholds (the setting has no effect on the TC002 yet)
 - [ ] TC002: recovery test (reset key / zkdaemon recovery reflash the older `res`); reinstall after official OTA updates
 - [ ] TC002: installer for end users (today developer tools, adb and flashing `res`)
 - [ ] TC002: AWTRIX NG test on the device (overwrites `res` and the bootstrap; ask first)
@@ -37,6 +36,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] Acoustic signals at the thresholds as on the TC001: `Tc002Screen` detects the crossings at each redraw (`beepRequest`, none at the first redraw or for a timer not started), `Tc002Hw` plays the `lib/core/countdown` pattern with the stock alarm sound through the bootstrap UI service (`daemon/uiservice.*`); test `test_tc002_screen`; tested by the user on our unit; README and docs/tc002.md updated
 - [x] [TC002] Bootstrap UI service: `libbcpboot.so` (inside the stock UI process) answers one-byte commands on the abstract UNIX datagram socket `bcp-ui`: start/stop the stock alarm sound (`awtrix::AudioManager`) and the battery percent (`awtrix::McuManager`), looked up with `dlsym`; the UI keeps the audio output and the MCU, so the daemon cannot reach them itself; volatile test on our unit (no flash); `tools/tc002_build_res.sh` links `libpthread`/`libdl`; docs/tc002.md "UI service in the bootstrap"
 - [x] [TC002] Visible sign while our app is entered: the top left pixel glows dim green (0, 96, 0), drawn by `Tc002Hw` over the pushed frame (top left like the TC001 status alerts); README and docs/tc002.md updated
 - [x] [GFX] [Bugfix] `GFXanimation::step()`/`draw()` pure virtual (were declared but never defined, so the TC002 build linked only with optimisation and `-fno-rtti`); the TC002 `-fno-rtti` workaround removed

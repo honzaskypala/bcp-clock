@@ -8,6 +8,7 @@
 #include "f7x12.h"
 #include "fonts.h"
 #include <f4x6.h>
+#include <limits.h>
 #include <stdio.h>
 
 // RGB565, the same colours as the TC001 (tuning for the TC002 display may follow)
@@ -54,6 +55,9 @@ void Tc002Screen::showCountdown(const CountdownDisplay& countdown) {
     scrollingText_.reset();
     countdown_ = countdown;
     countdownDrawnAt_ = 0;
+    for (long& remaining : lastRemaining_) {
+        remaining = LONG_MIN;  // the first redraw does not beep (start or return in the middle of a round)
+    }
     state_ = DISPLAY_EVENT_COUNTDOWN;
 }
 
@@ -63,6 +67,20 @@ void Tc002Screen::updateCountdown(const CountdownDisplay& countdown) {
 }
 
 void Tc002Screen::drawCountdown(time_t now) {
+    // threshold signals of every timer, as the TC001 (a chess player may cross a threshold right after the switch)
+    for (int i = 0; i < countdown_.count; i++) {
+        const CountdownTimer& timer = countdown_.timers[i];
+        if (timer.phase == TIMER_READY) {
+            lastRemaining_[i] = LONG_MIN;  // starting does not beep
+            continue;
+        }
+        long remaining = timer.remainingAt(now);
+        BeepSignal signal = detectThresholdCrossing(lastRemaining_[i], remaining, countdown_.yellowThreshold,
+                                                    countdown_.redThreshold);
+        lastRemaining_[i] = remaining;
+        if (signal != BEEP_NONE) beepRequest = signal;
+    }
+
     int shown = countdown_.active >= 0 ? countdown_.active : 0;
     CountdownView view = formatCountdown(countdown_.timers[shown], now, countdown_.yellowThreshold,
                                          countdown_.redThreshold, now % 2);

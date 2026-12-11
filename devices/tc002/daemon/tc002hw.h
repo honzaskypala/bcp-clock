@@ -12,6 +12,7 @@
 #include <hw.h>
 #include "frameoutput.h"
 #include "screen.h"
+#include "uiservice.h"
 
 // First IPv4 address that is not loopback, empty without a network
 std::string localIp();
@@ -55,6 +56,14 @@ private:
     pthread_t thread_;
     bool running_ = false;
     std::atomic<bool> stopRequested_{false};
+
+    // Threshold signals, as the buzzer of the TC001 but with the stock alarm sound; display thread only
+    Tc002UiService ui_;
+    BeepSignal beepSignal_ = BEEP_NONE;  // signal being played
+    unsigned long beepStartMs_ = 0;
+    bool beepOn_ = false;
+    void startBeep(BeepSignal signal, unsigned long nowMs);
+    void stepBeep(unsigned long nowMs);
 
     void syncState();  // Hw::displayState and Hw::redrawRequested from the screen; with mutex_ held
     void run();

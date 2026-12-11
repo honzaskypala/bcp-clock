@@ -78,13 +78,14 @@ Clock runs as a program next to the original firmware and shows its display as o
   diacritics are shown correctly.
 - **Web configuration page** served by the clock itself, usable from a phone.
 - **Modes**: BCP mode, an offline countdown and a chess clock; the clock returns to the last mode after a restart.
+- **Acoustic signals** at the thresholds.
 
 Only on the **TC001**:
 
 - **WiFi manager with captive portal**: stores several networks and connects to whichever is available
   (the TC002 uses the WiFi connection of its own firmware).
 - **Accurate time** from NTP, with the built-in RTC as a fallback.
-- **Acoustic signals** at the thresholds, **brightness** setting, **low battery** and **connection** warnings.
+- **Brightness** setting, **low battery** and **connection** warnings.
 - **Self-recovery**: the clock reboots itself after repeated connection failures.
 
 ## Modes
@@ -106,7 +107,7 @@ The buttons are called left, middle and right here; on the TC002 the left one is
 ### Offline mode
 
 A countdown for games without Best Coast Pairings. Its length is set on the configuration page (default
-`1:00:00`). It uses the same colours, yellow and red thresholds and (on the TC001) acoustic signals as BCP mode;
+`1:00:00`). It uses the same colours, yellow and red thresholds and acoustic signals as BCP mode;
 there is no round indicator and no connection indicator (the low battery warning of the TC001 stays).
 
 | Button | Action |
@@ -126,7 +127,7 @@ Each player gets half of the round length set on the configuration page (default
 round, so `30:00` per player). As on a chess clock, a player presses the button on their side to end their
 turn and start the opponent's time. The display shows the time of the player on turn, with a blue bar at
 that player's side. The yellow and red thresholds are halved too (yellow at `10:00` turns a player's time
-yellow and, on the TC001, beeps at `5:00`).
+yellow and beeps at `5:00`).
 
 | Button | Action |
 |---|---|
@@ -404,7 +405,7 @@ followed by `.local`); on the TC002 it is `http://<IP of the clock>:8080`.
 | Red | Remaining time below which the countdown turns red, as `m:ss` or `h:mm:ss` | `0:00` |
 | Offline mode: Round | Length of the offline mode countdown, as `h:mm:ss` or `m:ss` | `1:00:00` |
 | Chess clock: Round | Length of the whole round, both players together (each gets half), as `h:mm:ss` or `m:ss` | `1:00:00` |
-| Acoustic signals | TC001: beep when the countdown reaches a threshold: one long beep at yellow, three long beeps at red. No effect on the TC002 yet | on |
+| Acoustic signals | Beep when the countdown reaches a threshold: one long beep at yellow, three long beeps at red. The TC002 plays its own alarm sound at the volume set with its −/+ buttons (outside BCP); at volume 0 it stays silent | on |
 | Brightness | TC001: brightness of the display, 10 to 100 %. A lower brightness makes the battery last longer. The TC002 sets its brightness with its own buttons | 100 % |
 | Hostname | TC001: device name in the network: shown in the router's client list and used for the `.local` address of the configuration page. Letters, digits and hyphens, up to 32 characters. A change of the router name applies at the next WiFi connection. No effect on the TC002 | `BCP-clock` |
 
@@ -537,7 +538,7 @@ connected, the commit is stopped; `SKIP_DEVICE_TESTS=1 git commit` skips them. T
 
 Planned features and known tasks are tracked in [TODO.md](TODO.md). Highlights:
 
-- an installer for the Ulanzi TC002, acoustic signals and both chess clock players at once on its larger display
+- an installer for the Ulanzi TC002 and both chess clock players at once on its larger display
 
 ## History
 

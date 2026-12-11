@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <limits.h>
 #include <memory>
 #include <string>
 #include <time.h>
@@ -34,6 +35,8 @@ public:
 
     // A message shown once finished: the content is to be drawn again (as Hw::redrawRequested)
     bool redrawRequested = false;
+    // A timer crossed a threshold: the signal to play, BEEP_NONE once taken
+    BeepSignal beepRequest = BEEP_NONE;
 
     DisplayState state() const { return state_; }
 
@@ -49,6 +52,7 @@ private:
 
     CountdownDisplay countdown_;
     time_t countdownDrawnAt_ = 0;  // 0 = redraw at the next tick
+    long lastRemaining_[MAX_COUNTDOWN_TIMERS] = {LONG_MIN, LONG_MIN};  // remaining seconds at the last redraw, LONG_MIN = no signal
     void drawCountdown(time_t now);
     void drawRoundIndicator(int currentRound, int totalRounds);
 

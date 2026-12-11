@@ -14,6 +14,7 @@
 #include <WebServer.h>
 #include <appfocus.h>
 #include <bcpevent.h>
+#include <config.h>
 #include "inputkeys.h"
 #include "logline.h"
 #include "stocklog.h"
@@ -112,6 +113,7 @@ void Tc002Hw::run() {
         if (middle == PRESS_LONG) button = BUTTON_MID_LONG;
         // ---- Display ----
         bool changed;
+        BeepSignal beep;
         {
             std::lock_guard<std::mutex> lock(mutex_);
             if (switchMode) buttons_.push_back(BUTTON_MODE);
@@ -119,11 +121,40 @@ void Tc002Hw::run() {
             changed = screen_.tick(millis(), time(nullptr)) || focus.isEntered() != wasEntered;
             syncState();
             if (changed) memcpy(frame, screen_.frame(), sizeof(frame));
+            beep = screen_.beepRequest;
+            screen_.beepRequest = BEEP_NONE;
         }
         if (changed && focus.isEntered()) frame[ENTERED_BADGE_PIXEL] = ENTERED_BADGE_COLOR;
+        if (beep != BEEP_NONE && Config.isAcousticSignalsEnabled()) startBeep(beep, millis());
+        stepBeep(millis());
         if (changed && !output_.show(frame)) logLine("frame refused");
         usleep(TICK_MS * 1000);
     }
+    if (beepOn_) ui_.stopAlarm();  // the stock UI would repeat the alarm forever
+}
+
+// ---- Threshold signals ----
+// Called from the display thread only
+
+void Tc002Hw::startBeep(BeepSignal signal, unsigned long nowMs) {
+    logLine("threshold signal: %s", signal == BEEP_RED ? "red" : "yellow");
+    if (beepOn_) ui_.stopAlarm();
+    beepOn_ = false;
+    beepStartMs_ = nowMs;
+    beepSignal_ = signal;
+}
+
+// The alarm sound on/off by the signal pattern (lib/core/countdown)
+void Tc002Hw::stepBeep(unsigned long nowMs) {
+    if (beepSignal_ == BEEP_NONE) return;
+    unsigned long elapsed = nowMs - beepStartMs_;
+    bool on = isBeepOn(beepSignal_, elapsed);
+    if (on != beepOn_) {
+        if (on) ui_.startAlarm();
+        else ui_.stopAlarm();
+        beepOn_ = on;
+    }
+    if (elapsed >= beepPatternLength(beepSignal_)) beepSignal_ = BEEP_NONE;
 }
 
 // ---- Hw ----
