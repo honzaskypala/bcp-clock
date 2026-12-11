@@ -85,11 +85,13 @@ target_include_directories(gfx PUBLIC ${REPO_ROOT}/lib/gfx)
 target_link_libraries(gfx PUBLIC adafruit_gfx)
 
 # Build features of the TC002 (lib/features): the three modes of the TC001; WiFi belongs to the display firmware,
-# BCP_FEATURE_WIFIMGR=1 (required by the BCP mode) is served by the stand-in arduino/wifimgr.h
+# BCP_FEATURE_WIFIMGR=1 (required by the BCP mode) is served by the stand-in arduino/wifimgr.h. The connection
+# monitor gives the alerts of the TC001 (Tc002Hw does not reboot); the battery of the TC002 is read through the
+# stock UI by the daemon itself, not by the ADC code of BCP_FEATURE_BATTERY.
 add_library(features INTERFACE)
 target_include_directories(features INTERFACE ${REPO_ROOT}/lib/features ${REPO_ROOT}/lib/devlog)
 target_compile_definitions(features INTERFACE
-    BCP_FEATURE_WIFIMGR=1 BCP_FEATURE_MDNS=0 BCP_FEATURE_BATTERY=0 BCP_FEATURE_CONNECTION_MONITOR=0
+    BCP_FEATURE_WIFIMGR=1 BCP_FEATURE_MDNS=0 BCP_FEATURE_BATTERY=0 BCP_FEATURE_CONNECTION_MONITOR=1
     BCP_FEATURE_BRIGHTNESS=0 BCP_MODE_BCP=1 BCP_MODE_OFFLINE=1 BCP_MODE_CHESS=1)
 
 add_library(webui STATIC ${REPO_ROOT}/lib/webui/webui.cpp)
@@ -110,7 +112,7 @@ target_include_directories(modes PUBLIC ${REPO_ROOT}/lib/modes ${REPO_ROOT}/lib/
 target_link_libraries(modes PUBLIC bcp config core features)
 
 add_executable(bcpd daemon/main.cpp daemon/frameoutput.cpp daemon/inputkeys.cpp daemon/localhttp.cpp
-    daemon/logline.cpp daemon/screen.cpp daemon/stocklog.cpp daemon/tc002hw.cpp daemon/uiservice.cpp)
+    daemon/logline.cpp daemon/overlay.cpp daemon/screen.cpp daemon/uiservice.cpp daemon/stocklog.cpp daemon/tc002hw.cpp)
 target_compile_definitions(bcpd PRIVATE BCP_VERSION="${BCP_VERSION}")
 find_package(Threads REQUIRED)
 target_link_libraries(bcpd PRIVATE modes bcp gfx config Threads::Threads)
@@ -143,4 +145,8 @@ if(BCP_TESTS)
     add_executable(test_tc002_screen test/test_tc002_screen/test_tc002_screen.cpp daemon/screen.cpp)
     target_link_libraries(test_tc002_screen PRIVATE gfx core unity)
     add_test(NAME test_tc002_screen COMMAND test_tc002_screen)
+
+    add_executable(test_tc002_overlay test/test_tc002_overlay/test_tc002_overlay.cpp daemon/overlay.cpp)
+    target_link_libraries(test_tc002_overlay PRIVATE core unity)
+    add_test(NAME test_tc002_overlay COMMAND test_tc002_overlay)
 endif()

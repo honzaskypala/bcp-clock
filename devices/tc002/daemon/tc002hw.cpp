@@ -7,7 +7,6 @@
 #include <arpa/inet.h>
 #include <ifaddrs.h>
 #include <netinet/in.h>
-#include <signal.h>
 #include <string.h>
 #include <unistd.h>
 #include <Arduino.h>
@@ -17,13 +16,11 @@
 #include <config.h>
 #include "inputkeys.h"
 #include "logline.h"
+#include "overlay.h"
 #include "stocklog.h"
 
 static const unsigned long TICK_MS = 10;  // as handleEvents of the TC001: buttons sampled every 10 ms
-// The stock UI shows no sign that an app is entered: while our app is entered, the top left pixel is lit
-// (top left like the status alerts of the TC001)
-static const int ENTERED_BADGE_PIXEL = 0;
-static const uint16_t ENTERED_BADGE_COLOR = 0x0300;  // dim green (0, 96, 0)
+static const unsigned long BATTERY_READ_INTERVAL_MS = 10000;
 
 std::string localIp() {
     std::string ip;
@@ -87,6 +84,10 @@ void Tc002Hw::run() {
     PressDetector middlePress(keys.isPressed(TC002_KEY_MIDDLE));  // long = MID_LONG_PRESS_MS, as the TC001
     PressDetector plusPress(keys.isPressed(TC002_KEY_PLUS));
     uint16_t frame[FRAME_WIDTH * FRAME_HEIGHT];
+    OverlayState shownOverlay;
+    unsigned long batteryReadAt = 0;
+    bool batteryLogged = false;
+    Tc002BatteryLevel battery = TC002_BATTERY_UNKNOWN;
     while (!stopRequested_) {
         // ---- Buttons ----
         unsigned long now = millis();
@@ -118,15 +119,38 @@ void Tc002Hw::run() {
             std::lock_guard<std::mutex> lock(mutex_);
             if (switchMode) buttons_.push_back(BUTTON_MODE);
             if (button != BUTTON_NONE && focus.isEntered()) buttons_.push_back(button);
-            changed = screen_.tick(millis(), time(nullptr)) || focus.isEntered() != wasEntered;
+            changed = screen_.tick(millis(), time(nullptr));
             syncState();
-            if (changed) memcpy(frame, screen_.frame(), sizeof(frame));
+            overlayInput_.entered = focus.isEntered();
+            overlayInput_.indicatorActive[TC002_INDICATOR_LOW_BATTERY] =
+                battery == TC002_BATTERY_LOW || battery == TC002_BATTERY_CRITICAL;
+            overlayInput_.iconActive[TC002_ICON_BATTERY] = battery == TC002_BATTERY_CRITICAL;
+            OverlayState overlay = overlayState(overlayInput_, millis(), screen_.state());
+            if (overlay != shownOverlay) {
+                shownOverlay = overlay;
+                changed = true;
+            }
+            if (changed) {
+                memcpy(frame, screen_.frame(), sizeof(frame));
+                drawOverlay(frame, overlay);
+            }
             beep = screen_.beepRequest;
             screen_.beepRequest = BEEP_NONE;
         }
-        if (changed && focus.isEntered()) frame[ENTERED_BADGE_PIXEL] = ENTERED_BADGE_COLOR;
         if (beep != BEEP_NONE && Config.isAcousticSignalsEnabled()) startBeep(beep, millis());
         stepBeep(millis());
+        // ---- Battery ----
+        int percent;
+        if (ui_.pollBattery(percent)) {
+            Tc002BatteryLevel level = nextTc002BatteryLevel(battery, percent);
+            if (level != battery || !batteryLogged) logLine("battery %d %%", percent);
+            battery = level;
+            batteryLogged = true;
+        }
+        if (batteryReadAt == 0 || millis() - batteryReadAt >= BATTERY_READ_INTERVAL_MS) {
+            batteryReadAt = millis();
+            ui_.requestBattery();
+        }
         if (changed && !output_.show(frame)) logLine("frame refused");
         usleep(TICK_MS * 1000);
     }
@@ -219,7 +243,16 @@ void Tc002Hw::showConfigServerAddress() {
     syncState();
 }
 
+void Tc002Hw::setConnectionAlert(ConnectionProblem problem, bool showIcon) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    overlayInput_.indicatorActive[TC002_INDICATOR_WIFI] = problem == CONNECTION_WIFI;
+    overlayInput_.indicatorActive[TC002_INDICATOR_BCP] = problem == CONNECTION_BCP;
+    overlayInput_.iconActive[TC002_ICON_WIFI] = showIcon && problem == CONNECTION_WIFI;
+    overlayInput_.iconActive[TC002_ICON_BCP] = showIcon && problem == CONNECTION_BCP;
+}
+
 void Tc002Hw::reboot() {
-    logLine("reboot requested: stopping the daemon");
-    kill(getpid(), SIGTERM);
+    // The TC001 reboots after repeated connection failures to recover its WiFi; on the TC002 the WiFi belongs to
+    // the stock firmware and rebooting the whole clock would disturb its other apps: only the alert stays
+    logLine("connection failures: no reboot on the TC002");
 }

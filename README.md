@@ -78,14 +78,14 @@ Clock runs as a program next to the original firmware and shows its display as o
   diacritics are shown correctly.
 - **Web configuration page** served by the clock itself, usable from a phone.
 - **Modes**: BCP mode, an offline countdown and a chess clock; the clock returns to the last mode after a restart.
-- **Acoustic signals** at the thresholds.
+- **Acoustic signals** at the thresholds, **low battery** and **connection** warnings.
 
 Only on the **TC001**:
 
 - **WiFi manager with captive portal**: stores several networks and connects to whichever is available
   (the TC002 uses the WiFi connection of its own firmware).
 - **Accurate time** from NTP, with the built-in RTC as a fallback.
-- **Brightness** setting, **low battery** and **connection** warnings.
+- **Brightness** setting.
 - **Self-recovery**: the clock reboots itself after repeated connection failures.
 
 ## Modes
@@ -190,8 +190,13 @@ the clock reboots.
 
 The countdown uses a font 12 pixels high, `mm:ss` as well as `h:mm:ss`. In BCP mode the round indicator takes
 the two bottom rows; without it (offline mode, chess clock) the countdown sits in the middle of the display.
-The event name and `Round N` use a larger font than on the TC001, readable from a distance. There are no
-battery or connection warnings yet; when BCP does not respond, the countdown keeps running from the last data.
+The event name and `Round N` use a larger font than on the TC001, readable from a distance.
+
+Low battery: at 20 % the top-left LED blinks red; at 10 % the display alternates every 5 seconds between the
+normal content and a red empty battery icon; plug in the USB cable. Connection problems are shown as on the
+TC001 (amber or magenta LED, after about 4 minutes the WiFi or plug icon), but the TC002 does not reboot: its
+WiFi belongs to the clock's own firmware. Meanwhile the countdown keeps running from the last data. The LEDs
+of these warnings are stacked from the top; the green LED of an entered app sits below them.
 
 ## Controls
 

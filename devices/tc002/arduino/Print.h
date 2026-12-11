@@ -1,4 +1,4 @@
-// Arduino Print and Printable for the TC002 daemon: the subset used by ArduinoJson and Adafruit_GFX
+// Arduino Print and Printable for the TC002 daemon: the subset used by ArduinoJson, Adafruit_GFX and the modes
 // (c) 2025 Honza Skýpala
 // WTFPL license applies
 
@@ -6,6 +6,8 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdarg.h>
+#include <stdio.h>
 #include <string.h>
 #include "WString.h"
 
@@ -27,6 +29,15 @@ public:
     size_t println() { return write("\n"); }
     size_t println(const char* s) { return print(s) + println(); }
     size_t println(const String& s) { return print(s) + println(); }
+    // As the ESP32 core: formatted into a buffer, longer output is cut
+    size_t printf(const char* format, ...) __attribute__((format(printf, 2, 3))) {
+        char buffer[256];
+        va_list args;
+        va_start(args, format);
+        int n = vsnprintf(buffer, sizeof(buffer), format, args);
+        va_end(args);
+        return n < 0 ? 0 : write(buffer);
+    }
 };
 
 class Printable {

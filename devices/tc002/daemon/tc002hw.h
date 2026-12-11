@@ -11,6 +11,7 @@
 #include <string>
 #include <hw.h>
 #include "frameoutput.h"
+#include "overlay.h"
 #include "screen.h"
 #include "uiservice.h"
 
@@ -46,13 +47,16 @@ public:
     void showConfigServerMsg(const char *msg) override;
     void showConfigServerAddress() override;
 
-    void reboot() override;  // stops the daemon (SIGTERM); unused with the connection monitor off
+    // Connection problem after a data refresh: blinking indicator, icon if showIcon (as the TC001)
+    void setConnectionAlert(ConnectionProblem problem, bool showIcon) override;
+    void reboot() override;  // after repeated connection failures: only logged, see tc002hw.cpp
 
 private:
     FrameOutput& output_;
     Tc002Screen screen_;           // guarded by mutex_
     std::mutex mutex_;
     std::deque<ButtonEvent> buttons_;  // guarded by mutex_
+    OverlayInput overlayInput_;        // guarded by mutex_
     pthread_t thread_;
     bool running_ = false;
     std::atomic<bool> stopRequested_{false};
