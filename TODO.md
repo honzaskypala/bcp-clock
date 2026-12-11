@@ -37,6 +37,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] Bootstrap UI service: `libbcpboot.so` (inside the stock UI process) answers one-byte commands on the abstract UNIX datagram socket `bcp-ui`: start/stop the stock alarm sound (`awtrix::AudioManager`) and the battery percent (`awtrix::McuManager`), looked up with `dlsym`; the UI keeps the audio output and the MCU, so the daemon cannot reach them itself; volatile test on our unit (no flash); `tools/tc002_build_res.sh` links `libpthread`/`libdl`; docs/tc002.md "UI service in the bootstrap"
 - [x] [TC002] Visible sign while our app is entered: the top left pixel glows dim green (0, 96, 0), drawn by `Tc002Hw` over the pushed frame (top left like the TC001 status alerts); README and docs/tc002.md updated
 - [x] [GFX] [Bugfix] `GFXanimation::step()`/`draw()` pure virtual (were declared but never defined, so the TC002 build linked only with optimisation and `-fno-rtti`); the TC002 `-fno-rtti` workaround removed
 - [x] [Security] TLS certificate of the BCP API verified on the TC001 and the TC002 (was `setInsecure()`): roots in `lib/bcp/bcproots.cpp` (Amazon Root CA 1–4, Starfield Services G2, ISRG Root X1/X2, GTS Root R1, 10.5 KB PEM), `setCACert()` in `requestBcp()`; TC002 shim `WiFiClientSecure::setCACert()`; dev console `badca on|off` (wrong root, TLS must fail); tests `test_bcp_tls` (TC002 build, live API) and `tools/tc001_tls_check.sh`. TC001 +10 532 B flash (86.0 → 86.8 %), RAM unchanged

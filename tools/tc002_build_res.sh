@@ -28,7 +28,7 @@ mkdir -p "$WORK"
 
 echo "== build libbcpboot.so"
 zig cc $TARGET -shared -O2 -Wl,-soname,/res/lib/libzkgui.so -o "$WORK/libzkgui.so" "$SRC/zkgui_stub.c"
-zig cc $TARGET -shared -O2 -s -Wl,--no-as-needed -o "$WORK/libbcpboot.so" "$SRC/bcpboot.c" "$WORK/libzkgui.so"
+zig cc $TARGET -shared -O2 -s -Wl,--no-as-needed -o "$WORK/libbcpboot.so" "$SRC/bcpboot.c" "$WORK/libzkgui.so" -lpthread -ldl
 
 # The dynamic section must name the stock UI by its absolute path, and glibc symbols must exist in 2.30.
 python3 - "$WORK/libbcpboot.so" <<'EOF'
