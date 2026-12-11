@@ -13,7 +13,6 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 - [ ] TC002: does a custom app join the automatic carousel or only via `switchDiyApp`? real frame rate of the display
 - [ ] TC002: colours tuned for the TC002 panel (now the TC001 values); higher-resolution fonts
 - [ ] TC002: acoustic signals at the thresholds (the setting has no effect on the TC002 yet)
-- [ ] TC002: a visible sign on the display while our app is entered (the stock UI shows none)
 - [ ] TC002: recovery test (reset key / zkdaemon recovery reflash the older `res`); reinstall after official OTA updates
 - [ ] TC002: installer for end users (today developer tools, adb and flashing `res`)
 - [ ] TC002: AWTRIX NG test on the device (overwrites `res` and the bootstrap; ask first)
@@ -38,6 +37,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] Visible sign while our app is entered: the top left pixel glows dim green (0, 96, 0), drawn by `Tc002Hw` over the pushed frame (top left like the TC001 status alerts); README and docs/tc002.md updated
 - [x] [GFX] [Bugfix] `GFXanimation::step()`/`draw()` pure virtual (were declared but never defined, so the TC002 build linked only with optimisation and `-fno-rtti`); the TC002 `-fno-rtti` workaround removed
 - [x] [Security] TLS certificate of the BCP API verified on the TC001 and the TC002 (was `setInsecure()`): roots in `lib/bcp/bcproots.cpp` (Amazon Root CA 1–4, Starfield Services G2, ISRG Root X1/X2, GTS Root R1, 10.5 KB PEM), `setCACert()` in `requestBcp()`; TC002 shim `WiFiClientSecure::setCACert()`; dev console `badca on|off` (wrong root, TLS must fail); tests `test_bcp_tls` (TC002 build, live API) and `tools/tc001_tls_check.sh`. TC001 +10 532 B flash (86.0 → 86.8 %), RAM unchanged
 - [x] [TC002] Font bitmaps packed with overlaps as F3x5: `pack()` and `repack` in `tools/tc002_fontgen.py` (contained glyphs reuse bytes, the longest overlap goes to the end or start, free bits of the last byte); F4x6Text 1533 → 864 bytes, F7x12 125 → 121 bytes, glyph pixels unchanged (checked glyph by glyph)

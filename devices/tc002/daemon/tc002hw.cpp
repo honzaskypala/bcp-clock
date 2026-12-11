@@ -19,6 +19,10 @@
 #include "stocklog.h"
 
 static const unsigned long TICK_MS = 10;  // as handleEvents of the TC001: buttons sampled every 10 ms
+// The stock UI shows no sign that an app is entered: while our app is entered, the top left pixel is lit
+// (top left like the status alerts of the TC001)
+static const int ENTERED_BADGE_PIXEL = 0;
+static const uint16_t ENTERED_BADGE_COLOR = 0x0300;  // dim green (0, 96, 0)
 
 std::string localIp() {
     std::string ip;
@@ -112,10 +116,11 @@ void Tc002Hw::run() {
             std::lock_guard<std::mutex> lock(mutex_);
             if (switchMode) buttons_.push_back(BUTTON_MODE);
             if (button != BUTTON_NONE && focus.isEntered()) buttons_.push_back(button);
-            changed = screen_.tick(millis(), time(nullptr));
+            changed = screen_.tick(millis(), time(nullptr)) || focus.isEntered() != wasEntered;
             syncState();
             if (changed) memcpy(frame, screen_.frame(), sizeof(frame));
         }
+        if (changed && focus.isEntered()) frame[ENTERED_BADGE_PIXEL] = ENTERED_BADGE_COLOR;
         if (changed && !output_.show(frame)) logLine("frame refused");
         usleep(TICK_MS * 1000);
     }

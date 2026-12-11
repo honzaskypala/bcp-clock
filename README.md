@@ -231,8 +231,8 @@ To use the buttons of an app, you **enter** it:
    (and no longer change the volume).
 4. **Hold the knob again** to leave BCP; the buttons belong to the clock again.
 
-The display does not show whether you are inside an app, but the sound does (if the volume is not
-zero):
+While you are inside BCP, the top-left LED glows dim green (the clock's own apps show no such sign). The
+sound tells it too (if the volume is not zero):
 
 | Knob | Sound |
 |---|---|
