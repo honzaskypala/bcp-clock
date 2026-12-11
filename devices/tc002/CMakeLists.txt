@@ -83,9 +83,6 @@ file(GLOB GFX_SOURCES ${REPO_ROOT}/lib/gfx/*.cpp)
 add_library(gfx STATIC ${GFX_SOURCES})
 target_include_directories(gfx PUBLIC ${REPO_ROOT}/lib/gfx)
 target_link_libraries(gfx PUBLIC adafruit_gfx)
-# No RTTI, as the ESP32 Arduino build: GFXanimation declares virtual methods without a definition, so its
-# typeinfo exists nowhere
-target_compile_options(gfx PUBLIC $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>)
 
 # Build features of the TC002 (lib/features): the three modes of the TC001; WiFi belongs to the display firmware,
 # BCP_FEATURE_WIFIMGR=1 (required by the BCP mode) is served by the stand-in arduino/wifimgr.h

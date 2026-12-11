@@ -10,8 +10,8 @@ class GFXanimation {
 public:
     GFXanimation(Adafruit_GFX *gfx) : gfx_(gfx) {};
     virtual ~GFXanimation() = default;
-    virtual void step(bool draw = true);
-    virtual void draw();
+    virtual void step(bool draw = true) = 0;
+    virtual void draw() = 0;
     bool isActive = false;
 
 protected:
