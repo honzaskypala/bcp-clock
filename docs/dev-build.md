@@ -11,7 +11,7 @@
   matrix: `.` off, `:` dim, letters = colour), `left`, `right`, `mid` (short press), `midlong` (long press, config page),
   `refresh` (BCP data now), `timeshift <sec>`, `beep yellow|red` (play a threshold signal),
   `fake <mode> [sec] [length] [round/rounds]` (fake event data: `name`, `round`, `start`, `run`, `pause`,
-  `over`, `off`; BCP is not contacted while active), `bcpfail on|off` (simulated BCP connection errors), `wififail on|off` (simulated WiFi outage: the refresh
+  `over`, `off`; BCP is not contacted while active), `bcpfail on|off` (simulated BCP connection errors), `badca on|off` (BCP certificate verified against a wrong root CA), `wififail on|off` (simulated WiFi outage: the refresh
   fails and main sees WiFi as disconnected, no reconnect),
   `battery [raw|off]` (raw / median / level; `raw` simulates the ADC median, e.g. `2300` = low, `2280` =
   critical, `off` returns to the real reading), `battlog [start [sec]|stop]` (battery calibration log: the median every `sec` seconds, default 60,

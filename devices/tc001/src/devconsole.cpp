@@ -42,6 +42,7 @@ static void handleHelp() {
     Serial.println("                    run (sec remaining), pause (sec remaining), over (sec over time), off");
     Serial.println("                    defaults: sec=300, length=9000, round 3/5");
     Serial.println("  bcpfail on|off    simulate BCP connection errors (counts toward reboot, reset by reboot)");
+    Serial.println("  badca on|off      verify the BCP certificate against a wrong root CA (TLS must fail)");
     Serial.println("  wififail on|off   simulate a WiFi outage (counts toward reboot, reset by reboot)");
 #endif
     Serial.println("  beep yellow|red   play the threshold signal (also when acoustic signals are off)");
@@ -82,9 +83,9 @@ static void handleStatus(Hw *hw) {
                   offlineMode.timer().remainingAt(now), Config.offlineLength());
 #endif
 #if BCP_MODE_BCP
-    Serial.printf("event: id=%s valid=%d invalid=%d fake=%d bcpfail=%d lastStatus=%d name=\"%s\"\n",
+    Serial.printf("event: id=%s valid=%d invalid=%d fake=%d bcpfail=%d badca=%d lastStatus=%d name=\"%s\"\n",
                   BCPEvent.id().c_str(), BCPEvent.isValid(), BCPEvent.isInvalid(), BCPEvent.isFake(),
-                  BCPEvent.isNetworkFailing(), BCPEvent.lastStatus(), BCPEvent.name().c_str());
+                  BCPEvent.isNetworkFailing(), BCPEvent.isWrongRootCa(), BCPEvent.lastStatus(), BCPEvent.name().c_str());
 #if BCP_FEATURE_CONNECTION_MONITOR
     bcpMode.printConnectionStatus(Serial);
     Serial.printf("wififail=%d\n", Tc001::wifiFailing);
@@ -178,6 +179,10 @@ static void executeCommand(const String& line, Hw *hw) {
     else if (cmd == "bcpfail") {
         BCPEvent.setNetworkFailing(arg == "on");
         Serial.printf("BCP connection errors %s\n", BCPEvent.isNetworkFailing() ? "on" : "off");
+    }
+    else if (cmd == "badca") {
+        BCPEvent.setWrongRootCa(arg == "on");
+        Serial.printf("Wrong root CA %s\n", BCPEvent.isWrongRootCa() ? "on" : "off");
     }
     else if (cmd == "wififail") {
         Tc001::wifiFailing = arg == "on";

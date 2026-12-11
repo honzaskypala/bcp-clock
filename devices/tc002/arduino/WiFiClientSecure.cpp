@@ -9,6 +9,7 @@
 #include <netdb.h>
 #include <poll.h>
 #include <stdio.h>
+#include <string.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <unistd.h>
@@ -17,6 +18,7 @@
 #include <mbedtls/entropy.h>
 #include <mbedtls/net_sockets.h>
 #include <mbedtls/ssl.h>
+#include <mbedtls/x509_crt.h>
 #include <psa/crypto.h>
 
 static const int TIMEOUT_MS = 5000;  // connect, handshake and each read, as the ESP32 HTTPClient default
@@ -27,6 +29,7 @@ struct WiFiClientSecure::Tls {
     mbedtls_ssl_config conf;
     mbedtls_entropy_context entropy;
     mbedtls_ctr_drbg_context drbg;
+    mbedtls_x509_crt rootCas;
     bool eof = false;
 
     Tls() {
@@ -35,10 +38,12 @@ struct WiFiClientSecure::Tls {
         mbedtls_ssl_config_init(&conf);
         mbedtls_entropy_init(&entropy);
         mbedtls_ctr_drbg_init(&drbg);
+        mbedtls_x509_crt_init(&rootCas);
     }
     ~Tls() {
         mbedtls_ssl_free(&ssl);
         mbedtls_ssl_config_free(&conf);
+        mbedtls_x509_crt_free(&rootCas);
         mbedtls_ctr_drbg_free(&drbg);
         mbedtls_entropy_free(&entropy);
         mbedtls_net_free(&net);
@@ -97,6 +102,12 @@ int WiFiClientSecure::connect(const char* host, uint16_t port) {
         mbedtls_ctr_drbg_seed(&t->drbg, mbedtls_entropy_func, &t->entropy, nullptr, 0) == 0 &&
         mbedtls_ssl_config_defaults(&t->conf, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM,
                                     MBEDTLS_SSL_PRESET_DEFAULT) == 0;
+    if (ok && !insecure_ && rootCaPem_) {
+        // PEM parsing needs the terminating null counted in the length; < 0 = no certificate parsed at all
+        ok = mbedtls_x509_crt_parse(&t->rootCas, reinterpret_cast<const unsigned char*>(rootCaPem_),
+                                    strlen(rootCaPem_) + 1) >= 0;
+        if (ok) mbedtls_ssl_conf_ca_chain(&t->conf, &t->rootCas, nullptr);
+    }
     if (ok) {
         mbedtls_ssl_conf_authmode(&t->conf, insecure_ ? MBEDTLS_SSL_VERIFY_NONE : MBEDTLS_SSL_VERIFY_REQUIRED);
         mbedtls_ssl_conf_rng(&t->conf, mbedtls_ctr_drbg_random, &t->drbg);

@@ -5,7 +5,16 @@
   Spec: https://github.com/honzaskypala/bcp-api/blob/main/bcp-api.yaml
 - `GET .../v1/events/<id>/timer?round=<n>` (no v2 exists) → `timerLength`, `startTime`, `endTime` (UTC ISO), `timerPaused`, `pausedTimeRemaining`.
   A round without a timer (also a non-existent round) returns `200 {}`, not 404. BCP has no way to cancel a started timer.
-- Header `client-id: web-app`; TLS without cert validation (`setInsecure()`). Unofficial API.
+- Header `client-id: web-app`. Unofficial API.
+- TLS: the certificate is verified against the roots in `lib/bcp/bcproots.cpp` (`setCACert()`, both devices). The host
+  is AWS API Gateway (CNAME `*.execute-api.us-east-1.amazonaws.com`), certificate from Amazon (root Amazon Root CA 1,
+  cross-signed by Starfield Services G2); Amazon Root CA 2–4, ISRG Root X1/X2 and GTS Root R1 cover a move to
+  another common CA. A failed verification looks like a connection error (counts toward the reboot after 5
+  failures). Dev build: `badca on` verifies against a wrong root, so every request must fail.
+  The TC001 checks chain and signatures only, not the validity dates (Arduino ESP32 mbedTLS has no
+  `CONFIG_MBEDTLS_HAVE_TIME_DATE`), so a wrong clock does not block the fetch; the TC002 also checks the dates.
+  Tests: `test_bcp_tls` in the TC002 CMake build (live API, ctest label `network`), `tools/tc001_tls_check.sh` on a
+  TC001 with the dev build.
 - Responses are parsed directly from the HTTP stream (`parseOverview`/`parseTimer` `Stream&` overloads), no body
   `String`. The request is HTTP/1.0 (`useHTTP10`), so the body is never chunked (BCP sends `Content-Length`).
 - 404 on the event (v2) = invalid event ID (counts as a "successful" fetch, not a failure).

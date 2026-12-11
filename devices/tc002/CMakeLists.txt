@@ -71,7 +71,7 @@ target_compile_definitions(core PUBLIC ARDUINOJSON_ENABLE_ARDUINO_STRING=1 ARDUI
     ARDUINOJSON_ENABLE_PROGMEM=0)
 target_link_libraries(core PUBLIC arduino ArduinoJson)
 
-add_library(bcp STATIC ${REPO_ROOT}/lib/bcp/bcpevent.cpp)
+add_library(bcp STATIC ${REPO_ROOT}/lib/bcp/bcpevent.cpp ${REPO_ROOT}/lib/bcp/bcproots.cpp)
 target_include_directories(bcp PUBLIC ${REPO_ROOT}/lib/bcp)
 target_link_libraries(bcp PUBLIC core arduino_net)
 
@@ -136,4 +136,10 @@ if(BCP_TESTS)
         target_link_libraries(${name} PRIVATE core webui unity)
         add_test(NAME ${name} COMMAND ${name})
     endforeach()
+
+    # TC002-only tests (devices/tc002/test); the label "network" marks tests that contact the live BCP API
+    add_executable(test_bcp_tls test/test_bcp_tls/test_bcp_tls.cpp)
+    target_link_libraries(test_bcp_tls PRIVATE bcp unity mbedtls)
+    add_test(NAME test_bcp_tls COMMAND test_bcp_tls)
+    set_tests_properties(test_bcp_tls PROPERTIES LABELS network)
 endif()

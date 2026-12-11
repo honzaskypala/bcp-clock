@@ -11,7 +11,6 @@
 ## TC002 support (see docs/tc002.md)
 Requirements: stock firmware and its apps stay, BCP Clock is an extra app; everything runs on the clock (no NAS/PC). Device available since 2026-12 (firmware 2.0.4).
 - [ ] TC002: does a custom app join the automatic carousel or only via `switchDiyApp`? real frame rate of the display
-- [ ] TLS certificate verification of the BCP API on both TC001 and TC002 (both call `setInsecure()` now)
 - [ ] TC002: colours tuned for the TC002 panel (now the TC001 values); higher-resolution fonts
 - [ ] TC002: acoustic signals at the thresholds (the setting has no effect on the TC002 yet)
 - [ ] TC002: a visible sign on the display while our app is entered (the stock UI shows none)
@@ -40,6 +39,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [Security] TLS certificate of the BCP API verified on the TC001 and the TC002 (was `setInsecure()`): roots in `lib/bcp/bcproots.cpp` (Amazon Root CA 1–4, Starfield Services G2, ISRG Root X1/X2, GTS Root R1, 10.5 KB PEM), `setCACert()` in `requestBcp()`; TC002 shim `WiFiClientSecure::setCACert()`; dev console `badca on|off` (wrong root, TLS must fail); tests `test_bcp_tls` (TC002 build, live API) and `tools/tc001_tls_check.sh`. TC001 +10 532 B flash (86.0 → 86.8 %), RAM unchanged
 - [x] [TC002] Font bitmaps packed with overlaps as F3x5: `pack()` and `repack` in `tools/tc002_fontgen.py` (contained glyphs reuse bytes, the longest overlap goes to the end or start, free bits of the last byte); F4x6Text 1533 → 864 bytes, F7x12 125 → 121 bytes, glyph pixels unchanged (checked glyph by glyph)
 - [x] [Docs] README "Project structure" grouped: shared code, Ulanzi TC001, Ulanzi TC002, tests and tools; missing `lib/webui`, `lib/devlog`, `install/`, `tools/` added
 - [x] [Docs] docs/tc002.md revised: "Ulanzi TC002" with a status summary and code map, shared code section for the current `lib/` reuse, stale headings and `bcpd --run` fixed, open issues list; TODO TC002 items updated

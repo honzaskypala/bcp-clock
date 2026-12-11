@@ -45,7 +45,7 @@ cmake -S devices/tc002 -B .pio/tc002/host -G Ninja && cmake --build .pio/tc002/h
 sh tools/tc002_deploy.sh <clock IP>              # build bcpd for ARM, install over adb, restart it
 ```
 
-- TC001 flash usage is ~86 % of the 1.25 MB app partition (dev build ~88 %). Watch the size when adding
+- TC001 flash usage is ~87 % of the 1.25 MB app partition (dev build ~89 %). Watch the size when adding
   features/fonts/HTML to shared code too.
 - Opening or closing the serial port resets the ESP32.
 - TC002: `bcpd` logs to `/tmp/bcpd.log` on the clock, settings are in `/data/bcp`. Details: `docs/tc002.md`.
