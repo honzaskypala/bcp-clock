@@ -332,8 +332,11 @@ WiFi. No cable and no other software are needed.
      click **Open Anyway** next to the message about the installer and confirm. When macOS asks whether
      *Terminal* may find devices on your local network, click **Allow** (without it the installer cannot reach
      the clock).
-   - **Windows**: double-click the `.exe` file. If *Windows protected your PC* appears (the program is not
-     signed), click **More info** and **Run anyway**.
+   - **Windows**: if the browser warns that the file is not commonly downloaded, choose **Keep**. Double-click
+     the `.exe` file. If *Windows protected your PC* appears (the program is not signed), click **More info**
+     and **Run anyway**. If Windows says *Smart App Control blocked an app*, it cannot be allowed for one
+     program; Smart App Control would have to be turned off (Windows Security > App & browser control), which cannot
+     be undone without resetting Windows; use another computer instead.
    - **Linux**: unpack the file and run `./bcp-clock-tc002-installer` in a terminal.
 3. The installer searches the network for the clock. Confirm the clock it found, or type the clock's IP address
    (shown in the Ulanzi app).

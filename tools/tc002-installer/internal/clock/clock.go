@@ -32,6 +32,9 @@ const (
 	upgradeImage = "/data/update.img"
 	persistDir   = "/data/property/persist.zkupgrade.dir"
 	ioTimeout    = 30 * time.Second
+
+	connectAttempts   = 3
+	connectRetryDelay = 300 * time.Millisecond
 )
 
 // Clock is a connected TC002.
@@ -41,9 +44,24 @@ type Clock struct {
 	Log  func(format string, args ...any) // progress messages
 }
 
-// Connect opens adb to the clock at ip and checks that it is a TC002.
+// Connect opens adb to the clock at ip and checks that it is a TC002. adbd sometimes resets a
+// connection that follows shortly after another one was closed (seen during discovery: the port
+// probe, then the handshake), so an attempt that fails fast is retried; a timeout is not.
 func Connect(ip string) (*Clock, error) {
-	conn, err := adb.Dial(net.JoinHostPort(ip, adbPort), 5*time.Second)
+	var conn *adb.Conn
+	var err error
+	for attempt := 1; attempt <= connectAttempts; attempt++ {
+		if conn, err = adb.Dial(net.JoinHostPort(ip, adbPort), 5*time.Second); err == nil {
+			break
+		}
+		var ne net.Error
+		if errors.As(err, &ne) && ne.Timeout() {
+			break
+		}
+		if attempt < connectAttempts {
+			time.Sleep(connectRetryDelay)
+		}
+	}
 	if err != nil {
 		return nil, err
 	}
