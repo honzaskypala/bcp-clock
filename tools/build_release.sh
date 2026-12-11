@@ -6,6 +6,7 @@
 # Usage: tools/build_release.sh <version>     e.g. tools/build_release.sh 1.0.0
 # Output: .pio/release/bcp-clock-<version>.bin (merged image, flashed at offset 0; erases the settings)
 #         .pio/release/site/ (install page, ESP Web Tools manifest and the image parts, for GitHub Pages)
+# The TC002 installer goes to .pio/release/site/tc002/ afterwards (tools/tc002_build_installer.sh, see the workflow).
 
 set -e
 

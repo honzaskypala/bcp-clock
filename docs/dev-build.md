@@ -60,6 +60,9 @@
   tests, builds every build configuration (`tools/build_configs.sh`), builds the release configuration `tc001` with
   `tools/build_release.sh X.Y.Z`, creates a GitHub Release with the merged image
   `bcp-clock-X.Y.Z.bin` and deploys the browser installer to GitHub Pages (https://honzaskypala.github.io/bcp-clock/).
+  It also builds the TC002 installer (`tools/tc002_build_installer.sh X.Y.Z .pio/release/site/tc002`: Go, zig,
+  CMake, Ninja), attaches its five files to the release and publishes them next to the install page, whose TC002
+  section links them by the version in `manifest.json`.
   Pages must have Source: GitHub Actions.
 - The version comes from the tag as the `BCP_VERSION` define (`PLATFORMIO_BUILD_FLAGS`) and is shown in the footer of the
   configuration page; local builds show `dev`.

@@ -7,7 +7,7 @@ C++, mostly Arduino API. Supported devices:
 | Device | Hardware | How it runs | Build | Status |
 |---|---|---|---|---|
 | Ulanzi TC001 | ESP32, 32x8 WS2812 matrix, 3 buttons, RTC, battery | Replaces the stock firmware | PlatformIO | Released (GitHub releases, browser installer) |
-| Ulanzi TC002 | ARM Linux, 52x16 display, knob + 3 buttons | Daemon `bcpd` next to the stock firmware, shown as its custom app "BCP" | CMake + zig | In development, no installer (`docs/tc002.md`) |
+| Ulanzi TC002 | ARM Linux, 52x16 display, knob + 3 buttons | Daemon `bcpd` next to the stock firmware, shown as its custom app "BCP" | CMake + zig; installer in Go | In development, not released (`docs/tc002.md`) |
 
 Shared code (`lib/`) is the same on both; the TC002 runs it on Linux through an Arduino shim.
 
@@ -43,6 +43,8 @@ python tools/bcp_contract.py <eventId>  # contract test of the live BCP API (Pla
 cmake -S devices/tc002 -B .pio/tc002/host -G Ninja && cmake --build .pio/tc002/host  # TC002 daemon + tests on the host
 (cd .pio/tc002/host && ctest)                    # TC002 build of the host tests
 sh tools/tc002_deploy.sh <clock IP>              # build bcpd for ARM, install over adb, restart it
+(cd tools/tc002-installer && go test ./...)      # TC002 installer tests (real clock/dumps via TC002_* env vars)
+sh tools/tc002_build_installer.sh <version>      # TC002 installer for all systems, bcpd + bootstrap embedded
 ```
 
 - TC001 flash usage is ~87 % of the 1.25 MB app partition (dev build ~89 %). Watch the size when adding
@@ -72,7 +74,8 @@ as a library; headers are included as `<name.h>`. The TC001 application is `devi
 | `lib/modes/offlinemode.*` | Offline mode: `ManualTimer` (`lib/core/manualtimer`) controlled by the buttons, state in NVS |
 | `lib/modes/chessmode.*` | Chess clock: `ChessClock` (`lib/core/chessclock`), two players, state in NVS |
 | `devices/tc001/src/devconsole.*` | Serial command console, dev build only |
-| `tools/` | Host-side dev helpers (`devmon.py`, `devcmd.sh`, `bcp_contract.py`, `build_release.sh`, `build_configs.sh`, `tc002_build_res.sh`, `tc002_deploy.sh`, `tc002_fontgen.py`, `git-hooks/pre-commit`) |
+| `tools/` | Host-side dev helpers (`devmon.py`, `devcmd.sh`, `bcp_contract.py`, `build_release.sh`, `build_configs.sh`, `tc002_build_boot.sh`, `tc002_build_res.sh`, `tc002_build_installer.sh`, `tc002_deploy.sh`, `tc002_fontgen.py`, `git-hooks/pre-commit`) |
+| `tools/tc002-installer/` | TC002 installer (Go, own adb client, squashfs reader/writer, `update.img` packer); see `docs/tc002.md` "Installer" |
 | `devices/tc002/` | TC002 code (not PlatformIO): `bootstrap/` = startup library for the `res` image, `daemon/` = `bcpd` (`tc002hw.*` = its `Hw`, `main.cpp` = mode framework), `fonts/` = font drawings, `arduino/` = Arduino shim, `cmake/` = zig ARMv7 toolchain (see `docs/tc002.md`) |
 | `configs/` | Build configurations (`tc001.ini` = release, `tc001-minimal.ini`, `tc001-offline.ini`): envs and feature switches |
 | `install/`, `.github/workflows/` | Browser installer page (ESP Web Tools) and the release workflow (see `docs/dev-build.md`) |

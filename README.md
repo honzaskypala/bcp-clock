@@ -40,7 +40,7 @@ table or next to the judges' desk and nobody has to check their phone.
 | Device | Display | How BCP Clock runs | Status |
 |---|---|---|---|
 | **Ulanzi TC001** | 32×8 pixels | Replaces the original firmware; installed from the web browser | Released |
-| **Ulanzi TC002** | 52×16 pixels | An extra app named **BCP** next to the clock's own apps, which all keep working | In development, no installer yet |
+| **Ulanzi TC002** | 52×16 pixels | An extra app named **BCP** next to the clock's own apps, which all keep working; installed over WiFi by a small program for the computer | In development, not released yet |
 
 Both clocks are easy to buy, e.g. on Amazon ([TC001](https://www.amazon.com/s?k=Ulanzi+TC001),
 [TC002](https://www.amazon.com/s?k=Ulanzi+TC002)) or AliExpress
@@ -63,9 +63,9 @@ The larger successor of the TC001: a 52×16 pixel display, a red knob and three 
 Clock runs as a program next to the original firmware and shows its display as one of the clock's apps.
 
 > [!WARNING]
-> There is no installer for the TC002 yet. Installing it today needs developer tools and changes a system
-> partition of the clock (see [docs/tc002.md](docs/tc002.md)). This README describes how the TC002 version is
-> used, so you know what to expect before you buy a TC002 for BCP Clock.
+> The TC002 version is not released yet; its installer comes with the first release that includes it. This
+> README describes how the TC002 version is installed and used, so you know what to expect before you buy a
+> TC002 for BCP Clock.
 
 ## Features
 
@@ -313,9 +313,51 @@ Each [release](https://github.com/honzaskypala/bcp-clock/releases) contains the 
 
 ### Ulanzi TC002
 
-There is no installer yet. The development setup (a small start-up library in a system partition of the clock
-and the program `bcpd` in its data partition, installed over `adb`) and the way back to the original
-firmware are described in [docs/tc002.md](docs/tc002.md).
+The TC002 keeps its own firmware. A small program for the computer, the TC002 installer, adds BCP Clock to it over
+WiFi. No cable and no other software are needed.
+
+#### You need
+
+- The clock set up and connected to your WiFi with the Ulanzi app, as described in its manual.
+- A computer with macOS, Windows or Linux in the same WiFi network.
+
+#### Install
+
+1. Download the installer for your computer from the
+   **[BCP Clock installer page](https://honzaskypala.github.io/bcp-clock/#tc002)** (or from a
+   [release](https://github.com/honzaskypala/bcp-clock/releases): `bcp-clock-tc002-installer-<version>-<system>`).
+2. Start it:
+   - **macOS**: open the zip file and double-click `bcp-clock-tc002-installer`. macOS refuses the first start
+     because the program is not signed by Apple: click **Done**, open **System Settings > Privacy & Security**,
+     click **Open Anyway** next to the message about the installer and confirm. When macOS asks whether
+     *Terminal* may find devices on your local network, click **Allow** (without it the installer cannot reach
+     the clock).
+   - **Windows**: double-click the `.exe` file. If *Windows protected your PC* appears (the program is not
+     signed), click **More info** and **Run anyway**.
+   - **Linux**: unpack the file and run `./bcp-clock-tc002-installer` in a terminal.
+3. The installer searches the network for the clock. Confirm the clock it found, or type the clock's IP address
+   (shown in the Ulanzi app).
+4. It reads the clock (about 20 seconds), shows whether BCP Clock is installed and offers **Install or update**
+   and **Uninstall**. Choose Install.
+5. It saves a backup of the part of the clock it changes into the folder `BCP Clock TC002 backup` in your home
+   folder and asks for confirmation. The clock restarts, which takes about a minute. Keep it switched on until
+   the installer says it is done.
+6. Continue with the [first setup](#first-setup).
+
+#### Update and uninstall
+
+- To update BCP Clock, run the installer again and choose Install. The settings are kept.
+- An update of the clock's own firmware (in the Ulanzi app) removes BCP Clock from the clock's start; the
+  installer then reports it as installed but not started. Run it again and choose Install.
+- **Uninstall** puts the clock back into its original state and deletes the settings of BCP Clock.
+
+#### What the installer changes
+
+The clock's user interface starts from its `res` partition. The installer adds a small start-up library there,
+which starts BCP Clock next to the user interface, and copies the program `bcpd` to the clock's data partition.
+It writes `res` through the clock's own update function, the same way the clock installs Ulanzi's updates, and
+it refuses to touch a clock whose `res` it does not recognise. It talks to the clock over adb on port 5555,
+which the clock's firmware keeps open on the WiFi. Details: [docs/tc002.md](docs/tc002.md).
 
 ### Build from source
 
@@ -481,6 +523,7 @@ Ulanzi TC002 (CMake):
 | `devices/tc002/arduino/` | The Arduino layer for Linux, so the shared code compiles unchanged |
 | `devices/tc002/bootstrap/` | The start-up library that starts `bcpd` at boot |
 | `devices/tc002/fonts/` | Font drawings, generated into the fonts of `bcpd` |
+| `tools/tc002-installer/` | The TC002 installer (Go): finds the clock, adds the start-up library to its `res` partition and copies `bcpd` |
 
 Tests and tools:
 
@@ -537,13 +580,15 @@ connected, the commit is stopped; `SKIP_DEVICE_TESTS=1 git commit` skips them. T
 | The buttons change the volume instead of controlling BCP Clock | Enter BCP first: short knob press, then hold the knob (see [Controls](#controls)). |
 | The configuration page does not open | Use the port: `http://<IP of the clock>:8080`. The page closes 5 minutes after it was opened; hold the middle button inside BCP, or switch the clock off and on. |
 | `Invalid event ID` | The event was not found in BCP. Open the configuration page and check the event URL or ID. |
+| The installer finds no clock | The clock and the computer must be in the same WiFi network (not a guest network). On a Mac, allow *Local Network* for Terminal in System Settings > Privacy & Security > Local Network. Or type the clock's IP address, shown in the Ulanzi app. |
+| The clock does not come back after the installation | Wait two more minutes, then switch it off and on. If its own apps work but BCP is missing, run the installer again. |
 | Need more details | The log of `bcpd` is in `/tmp/bcpd.log` on the clock, see [docs/tc002.md](docs/tc002.md). |
 
 ## Roadmap
 
 Planned features and known tasks are tracked in [TODO.md](TODO.md). Highlights:
 
-- an installer for the Ulanzi TC002 and both chess clock players at once on its larger display
+- the first release for the Ulanzi TC002 and both chess clock players at once on its larger display
 
 ## History
 
