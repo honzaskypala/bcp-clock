@@ -47,7 +47,8 @@ for arch in arm64:arm64 amd64:x64; do
     (cd "$OUT/work/macos-$label" && zip -q -X "$OUT/$NAME-$VERSION-macos-$label.zip" "$NAME")
     mkdir -p "$OUT/work/linux-$label"
     build linux "$goarch" "$OUT/work/linux-$label/$NAME"
-    tar -C "$OUT/work/linux-$label" -czf "$OUT/$NAME-$VERSION-linux-$label.tar.gz" "$NAME"
+    # no macOS metadata (xattrs, AppleDouble ._ files) in the archive: GNU tar warns about it on Linux
+    COPYFILE_DISABLE=1 tar --no-xattrs -C "$OUT/work/linux-$label" -czf "$OUT/$NAME-$VERSION-linux-$label.tar.gz" "$NAME"
 done
 build windows amd64 "$OUT/$NAME-$VERSION-windows-x64.exe"
 rm -rf "$OUT/work"
