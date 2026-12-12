@@ -102,6 +102,21 @@ func checkBootLib(lib []byte) error {
 
 // ---- Steps ----
 
+// rescanDelay is the pause before the second search: adbd of the clock may refuse or reset connections
+// for a few seconds.
+const rescanDelay = 2 * time.Second
+
+// searchClocks runs the scan, and once more after the delay when it finds no clock.
+func searchClocks(scan func() ([]discover.Found, error), delay time.Duration) ([]discover.Found, error) {
+	found, err := scan()
+	if err != nil || len(found) > 0 {
+		return found, err
+	}
+	fmt.Println("  No clock yet, searching once more...")
+	time.Sleep(delay)
+	return scan()
+}
+
 func chooseClock(ip string) (string, error) {
 	if ip != "" {
 		return ip, nil
@@ -111,7 +126,7 @@ func chooseClock(ip string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	found, err := discover.Scan(hosts, nil)
+	found, err := searchClocks(func() ([]discover.Found, error) { return discover.Scan(hosts, nil) }, rescanDelay)
 	if errors.Is(err, discover.ErrNoRoute) {
 		fmt.Println("  The network cannot be reached. On a Mac, allow \"Local Network\" for this terminal app in")
 		fmt.Println("  System Settings > Privacy & Security > Local Network, then start the installer again.")

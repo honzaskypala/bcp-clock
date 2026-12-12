@@ -34,6 +34,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] [Installer] The installer searches once more (after 2 s) when no clock answers: adbd of the clock may refuse or reset connections for a few seconds; test `TestSearchClocks`
 - [x] [TC002] [Installer] Gatekeeper with a downloaded installer checked on macOS 27.2: after allowing it in System Settings, a second double-click, **Open Anyway** and Touch ID or the administrator password are needed; README, install page and docs/tc002.md "Installer" updated
 - [x] [TC002] [Installer] Installer tested on Linux (arm64 in a VM: search, dry run, live install; x64 in Docker: dry run with the IP) and on Windows (search, dry run, live install, SmartScreen); Linux `.tar.gz` packed without macOS metadata (GNU tar warned about it); docs/tc002.md "Installer"
 - [x] [TC002] Alert icons redrawn for the full 52x16 resolution (were the TC001 icons drawn 2x): battery with a red "LOW", struck-through WiFi fan with "WiFi", unplugged plug and socket, as character art in `daemon/overlay.cpp`; amber (224, 140, 0), further from red on the panel; the other colours checked on the panel by the user and kept; test `test_tc002_overlay`; README and docs/tc002.md updated
