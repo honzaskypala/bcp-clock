@@ -47,21 +47,26 @@ static bool parseTimerFrom(TInput& payload, TimerData& out) {
     if (deserializeJson(doc, payload)) {
         return false;
     }
-    out = TimerData();
     if (!doc["timerLength"].is<int>()) {
+        out = TimerData();
         return true;  // round without timer: BCP returns {}
     }
-    out.timerLength = doc["timerLength"].as<int>();
-    out.startTime = doc["startTime"].as<String>();
-    out.startEpoch = parseIsoUtc(out.startTime.c_str());
-    out.endTime = doc["endTime"].as<String>();
-    out.endEpoch = parseIsoUtc(out.endTime.c_str());
+    TimerData t;
+    t.timerLength = doc["timerLength"].as<int>();
+    t.startTime = doc["startTime"].as<String>();
+    t.startEpoch = parseIsoUtc(t.startTime.c_str());
+    t.endTime = doc["endTime"].as<String>();
+    t.endEpoch = parseIsoUtc(t.endTime.c_str());
+    if (t.startEpoch == PARSE_TIME_FAILED || t.endEpoch == PARSE_TIME_FAILED) {
+        return false;  // a timer without usable times would count down from nonsense, out stays unchanged
+    }
     if (doc["timerPaused"].is<bool>()) {
-        out.paused = doc["timerPaused"].as<bool>();
-        if (out.paused) {
-            out.pausedTimeRemaining = doc["pausedTimeRemaining"].as<int>();
+        t.paused = doc["timerPaused"].as<bool>();
+        if (t.paused) {
+            t.pausedTimeRemaining = doc["pausedTimeRemaining"].as<int>();
         }
     }
+    out = t;
     return true;
 }
 
@@ -85,7 +90,10 @@ bool parseTimer(Stream& payload, TimerData& out) {
 
 time_t parseIsoUtc(const char *iso) {
     struct tm t = {};
-    strptime(iso, "%Y-%m-%dT%H:%M:%SZ", &t);
+    // anything after the seconds (fraction, "Z") is ignored, as before
+    if (!iso || !strptime(iso, "%Y-%m-%dT%H:%M:%S", &t)) {
+        return PARSE_TIME_FAILED;
+    }
 
     // mktime() works in local time: switch TZ to UTC for the conversion
     const char *oldTzEnv = getenv("TZ");

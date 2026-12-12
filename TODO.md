@@ -34,6 +34,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [Bugfix] BCP responses validated: a 200 with an unusable body (cut off, not JSON) no longer marks the event valid with empty data or overwrites the snapshot (lastStatus = BCP_ERROR_BAD_BODY, counted as a connection error); parseIsoUtc() returns PARSE_TIME_FAILED for text that is not a date, a timer without valid start/end times is rejected instead of counting down from epoch -1; tests in test_bcp_parse
 - [x] [TC002] [Installer] [Bugfix] A failed step after the upgrade was armed (`ctl.stop`, `ctl.start`) left the flag, `/data/update.img` and `persist.zkupgrade.dir` set, so the stock UI could flash later unattended or stay stopped; `launchUpgrade` disarms, restarts the stock UI and retries the start once; tests `TestLaunchUpgrade*`
 - [x] [TC002] [Battery] Thresholds calibrated by one discharge (brightness 100, static white time, 5 h 19 min from 86 %): blinking indicator ≤ 28 % (~30 min left), battery icon ≤ 16 % (~10 min left), were 20 % / 10 % (~15 and ~6 min); docs/tc002.md, README
 - [x] [TC002] [Installer] README troubleshooting and the install page: if the installer does not work from another macOS terminal app (iTerm2, Warp), run it in the standard Terminal

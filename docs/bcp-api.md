@@ -17,5 +17,9 @@
   TC001 with the dev build.
 - Responses are parsed directly from the HTTP stream (`parseOverview`/`parseTimer` `Stream&` overloads), no body
   `String`. The request is HTTP/1.0 (`useHTTP10`), so the body is never chunked (BCP sends `Content-Length`).
+- A 200 whose body cannot be used (cut off, not JSON; a timer without valid `startTime`/`endTime`) takes nothing
+  from the body: the data stays as it was. For the event request `lastStatus` is then `BCP_ERROR_BAD_BODY` (-100),
+  which counts as a connection error (`decideRefresh`) and leaves the snapshot alone; for the timer request the last
+  timer data is kept and `lastStatus` stays 200. Times accept a fraction of seconds (`...:00.000Z`).
 - 404 on the event (v2) = invalid event ID (counts as a "successful" fetch, not a failure).
 - Contract test of the live API: `python tools/bcp_contract.py <eventId>` (`--dump` saves responses).

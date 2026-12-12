@@ -139,7 +139,36 @@ static void test_timer_invalidJson_unchanged() {
     TEST_ASSERT_EQUAL_UINT32(3600, t.timerLength);
 }
 
+static void test_timer_missingEndTime_rejected() {
+    TimerData t;
+    t.timerLength = 1800;
+    TEST_ASSERT_FALSE(parseTimer("{\"timerLength\":3600,\"startTime\":\"2025-11-18T09:00:00Z\"}", t));
+    TEST_ASSERT_EQUAL_UINT32(1800, t.timerLength);   // unchanged
+}
+
+static void test_timer_badTime_rejected() {
+    TimerData t;
+    t.timerLength = 1800;
+    TEST_ASSERT_FALSE(parseTimer("{\"timerLength\":3600,\"startTime\":\"soon\","
+                                 "\"endTime\":\"2025-11-18T10:00:00Z\"}", t));
+    TEST_ASSERT_EQUAL_UINT32(1800, t.timerLength);
+}
+
+static void test_timer_fractionalSeconds_accepted() {
+    TimerData t;
+    TEST_ASSERT_TRUE(parseTimer("{\"timerLength\":3600,\"startTime\":\"2025-11-18T09:00:00.000Z\","
+                                "\"endTime\":\"2025-11-18T10:00:00.250Z\"}", t));
+    TEST_ASSERT_EQUAL_INT64(1763456400 + 3600, (int64_t) t.endEpoch);
+}
+
 // ---- ISO time ----
+
+static void test_isoUtc_invalid_failed() {
+    TEST_ASSERT_EQUAL_INT64((int64_t) PARSE_TIME_FAILED, (int64_t) parseIsoUtc(""));
+    TEST_ASSERT_EQUAL_INT64((int64_t) PARSE_TIME_FAILED, (int64_t) parseIsoUtc("soon"));
+    TEST_ASSERT_EQUAL_INT64((int64_t) PARSE_TIME_FAILED, (int64_t) parseIsoUtc("2025-11-18"));
+    TEST_ASSERT_EQUAL_INT64((int64_t) PARSE_TIME_FAILED, (int64_t) parseIsoUtc(nullptr));
+}
 
 static void test_isoUtc_knownValues() {
     TEST_ASSERT_EQUAL_INT64(0, (int64_t) parseIsoUtc("1970-01-01T00:00:00Z"));
@@ -175,6 +204,10 @@ int main() {
     RUN_TEST(test_timer_pausedFieldMissing);
     RUN_TEST(test_timer_emptyObject_noTimer);
     RUN_TEST(test_timer_invalidJson_unchanged);
+    RUN_TEST(test_timer_missingEndTime_rejected);
+    RUN_TEST(test_timer_badTime_rejected);
+    RUN_TEST(test_timer_fractionalSeconds_accepted);
+    RUN_TEST(test_isoUtc_invalid_failed);
     RUN_TEST(test_isoUtc_knownValues);
     RUN_TEST(test_isoUtc_independentOfTz_andRestoresIt);
     return UNITY_END();

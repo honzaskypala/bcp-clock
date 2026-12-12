@@ -25,7 +25,8 @@ struct TimerData {
     uint32_t pausedTimeRemaining = 0;
 };
 
-// Both return false on invalid JSON and leave out unchanged
+// Both return false on invalid JSON and leave out unchanged; parseTimer also for a timer without valid
+// start and end times
 bool parseOverview(const String& payload, EventOverview& out);
 bool parseTimer(const String& payload, TimerData& out);   // {} = round without timer
 #if ARDUINOJSON_ENABLE_ARDUINO_STREAM
@@ -34,5 +35,8 @@ bool parseOverview(Stream& payload, EventOverview& out);
 bool parseTimer(Stream& payload, TimerData& out);
 #endif
 
-// "YYYY-MM-DDTHH:MM:SSZ" to epoch, independent of the TZ setting
+// Result of parseIsoUtc() for a text that is not a date and time
+constexpr time_t PARSE_TIME_FAILED = (time_t) -1;
+
+// "YYYY-MM-DDTHH:MM:SSZ" to epoch, independent of the TZ setting; PARSE_TIME_FAILED if it does not parse
 time_t parseIsoUtc(const char *iso);

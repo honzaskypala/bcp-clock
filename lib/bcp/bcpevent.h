@@ -7,6 +7,9 @@
 
 #include <Arduino.h>
 
+// lastStatus() of a 200 response whose body could not be used (cut off, not JSON); counts as a connection error
+constexpr int BCP_ERROR_BAD_BODY = -100;
+
 class CBCPEvent {
 public:
     // ---- Event ID related ----
@@ -18,7 +21,7 @@ public:
 
     // ---- Refresh data from BCP API ----
     bool refreshData();
-    inline int lastStatus() const { return lastStatus_; }  // last HTTP status, <0 = connection error, 0 = no request
+    inline int lastStatus() const { return lastStatus_; }  // last HTTP status, <0 = connection error or BCP_ERROR_BAD_BODY, 0 = no request
 
     // ---- BCP event details ----
     inline const String& name() const { return name_; }
@@ -70,14 +73,14 @@ private:
 
     // ---- REST API ----
     // path after the host, e.g. /v2/events/<id>; onBody parses the response body of a 200 from the stream
-    int requestBcp(const String& path, void (CBCPEvent::*onBody)(Stream&));
+    int requestBcp(const String& path, bool (CBCPEvent::*onBody)(Stream&));
     int lastStatus_ = 0;
 
     // ---- BCP event details ----
     String name_ = "";
     bool started_ = false, ended_ = false;
     int numberOfRounds_ = 0, currentRound_ = 0;
-    void handleEventOverviewPayload(Stream& payload);
+    bool handleEventOverviewPayload(Stream& payload);   // false: body not usable
 
     // ---- BCP round timer details ----
     uint32_t timerLength_ = 0;
@@ -87,7 +90,7 @@ private:
     uint32_t pausedTimeRemaining_ = 0;
     void fetchTimerData();
     void clearTimerData();
-    void handleEventTimerPayload(Stream& payload);
+    bool handleEventTimerPayload(Stream& payload);   // false: body not usable
 
     // ---- Snapshot of event data surviving a soft reboot ----
     void saveSnapshot();

@@ -46,20 +46,22 @@ bool CBCPEvent::refreshData() {
     return status == HTTP_CODE_OK || status == HTTP_CODE_NOT_FOUND;
 }
 
-void CBCPEvent::handleEventOverviewPayload(Stream& payload) {
+bool CBCPEvent::handleEventOverviewPayload(Stream& payload) {
     EventOverview overview;
-    if (parseOverview(payload, overview)) {
-        int pastRound = currentRound_;
-
-        name_ = overview.name;
-        started_ = overview.started;
-        ended_ = overview.ended;
-        numberOfRounds_ = overview.numberOfRounds;
-        currentRound_ = overview.currentRound;
-        if (currentRound_ != pastRound) {
-            clearTimerData();
-        }
+    if (!parseOverview(payload, overview)) {
+        return false;
     }
+    int pastRound = currentRound_;
+
+    name_ = overview.name;
+    started_ = overview.started;
+    ended_ = overview.ended;
+    numberOfRounds_ = overview.numberOfRounds;
+    currentRound_ = overview.currentRound;
+    if (currentRound_ != pastRound) {
+        clearTimerData();
+    }
+    return true;
 }
 
 void CBCPEvent::fetchTimerData() {
@@ -81,20 +83,23 @@ void CBCPEvent::clearTimerData() {
     pausedTimeRemaining_ = 0;
 }
 
-void CBCPEvent::handleEventTimerPayload(Stream& payload) {
+bool CBCPEvent::handleEventTimerPayload(Stream& payload) {
     TimerData timer;
-    if (parseTimer(payload, timer)) {   // {} = round without timer, clears the data
-        timerLength_ = timer.timerLength;
-        roundStartTime_ = timer.startTime;
-        roundEndTime_ = timer.endTime;
-        roundStartEpoch_ = timer.startEpoch;
-        roundEndEpoch_ = timer.endEpoch;
-        timerPaused_ = timer.paused;
-        pausedTimeRemaining_ = timer.pausedTimeRemaining;
+    if (!parseTimer(payload, timer)) {
+        return false;
     }
+    // {} = round without timer, clears the data
+    timerLength_ = timer.timerLength;
+    roundStartTime_ = timer.startTime;
+    roundEndTime_ = timer.endTime;
+    roundStartEpoch_ = timer.startEpoch;
+    roundEndEpoch_ = timer.endEpoch;
+    timerPaused_ = timer.paused;
+    pausedTimeRemaining_ = timer.pausedTimeRemaining;
+    return true;
 }
 
-int CBCPEvent::requestBcp(const String& path, void (CBCPEvent::*onBody)(Stream&)) {
+int CBCPEvent::requestBcp(const String& path, bool (CBCPEvent::*onBody)(Stream&)) {
 #ifdef BCP_DEV
     if (failNetwork_) return HTTPC_ERROR_CONNECTION_REFUSED;
 #endif
@@ -114,8 +119,8 @@ int CBCPEvent::requestBcp(const String& path, void (CBCPEvent::*onBody)(Stream&)
     http.useHTTP10(true);  // no chunked transfer encoding, so the body can be parsed from the raw stream
 
     int status = http.GET();
-    if (status == HTTP_CODE_OK) {
-        (this->*onBody)(http.getStream());
+    if (status == HTTP_CODE_OK && !(this->*onBody)(http.getStream())) {
+        status = BCP_ERROR_BAD_BODY;  // 200 with a body that is not usable: nothing was taken from it
     }
     http.end();
 
