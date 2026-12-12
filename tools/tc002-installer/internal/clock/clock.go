@@ -280,28 +280,14 @@ func (k *Clock) FlashRes(img, sq []byte) error {
 	}
 
 	k.Log("Flashing; the clock restarts (about a minute, keep it powered)...")
-	// Directory first, the flag triggers; both directory properties, as the loader may read either.
-	if _, err := k.run("setprop persist.zkupgrade.dir /data && setprop sys.zkupgrade.dir /data && " +
-		"setprop sys.zkupgrade.flag 255"); err != nil {
-		return err
-	}
-	if _, err := k.run("setprop ctl.stop zkswe"); err != nil {
-		return err
-	}
-	for i := 0; i < 20; i++ {
-		if s, _ := k.getprop("init.svc.zkswe"); s == "stopped" {
-			break
-		}
-		time.Sleep(500 * time.Millisecond)
-	}
-	if _, err := k.run("setprop ctl.start zkswe"); err != nil {
+	if err := launchUpgrade(k.run, time.Sleep); err != nil {
 		return err
 	}
 	k.conn.Close()
 	if err := k.reconnectAfterReboot(up); err != nil {
 		// Not flashed: without the image nothing can be flashed from /data, and the recovery uses the
 		// stock image again (sys.* properties end with the next boot).
-		k.run("rm -f " + upgradeImage + "; setprop persist.zkupgrade.dir /mnt/storage")
+		disarmUpgrade(k.run)
 		return err
 	}
 
@@ -328,6 +314,46 @@ func (k *Clock) FlashRes(img, sq []byte) error {
 		time.Sleep(time.Second)
 	}
 	return errors.New("res was written, but the stock UI has not started")
+}
+
+// disarmUpgrade undoes what launchUpgrade armed: the image in /data, the flag and the upgrade directory,
+// so that no upgrade starts later without the user knowing. Best effort, errors are ignored.
+func disarmUpgrade(run func(string) (string, error)) {
+	run("rm -f " + upgradeImage + "; setprop sys.zkupgrade.flag ''; setprop sys.zkupgrade.dir ''; " +
+		"setprop persist.zkupgrade.dir /mnt/storage")
+}
+
+// launchUpgrade arms the stock upgrade and restarts the stock UI, which then flashes /data/update.img. When a
+// step fails before the UI runs the upgrade, everything is disarmed and the stock UI is started again, so the
+// clock is left as it was. run executes a shell command on the clock.
+func launchUpgrade(run func(string) (string, error), sleep func(time.Duration)) error {
+	// Directory first, the flag triggers; both directory properties, as the loader may read either.
+	if _, err := run("setprop persist.zkupgrade.dir /data && setprop sys.zkupgrade.dir /data && " +
+		"setprop sys.zkupgrade.flag 255"); err != nil {
+		disarmUpgrade(run)
+		return err
+	}
+	if _, err := run("setprop ctl.stop zkswe"); err != nil {
+		disarmUpgrade(run)
+		run("setprop ctl.start zkswe")
+		return err
+	}
+	for i := 0; i < 20; i++ {
+		if s, _ := run("getprop init.svc.zkswe"); strings.TrimSpace(s) == "stopped" {
+			break
+		}
+		sleep(500 * time.Millisecond)
+	}
+	var err error
+	for attempt := 0; attempt < 2; attempt++ {
+		if _, err = run("setprop ctl.start zkswe"); err == nil {
+			return nil
+		}
+		sleep(time.Second)
+	}
+	disarmUpgrade(run) // the UI did not start, so no upgrade is running: do not leave one armed
+	run("setprop ctl.start zkswe")
+	return err
 }
 
 // reconnectAfterReboot waits until the clock is back with a smaller uptime than before.
