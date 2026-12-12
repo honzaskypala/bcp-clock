@@ -384,7 +384,7 @@ bool CWifiMgr::saveCredential(const char* ssid, const char* pass) {
     prefs_.putString(key.c_str(), (pass ? pass : ""));
 
     prefs_.end();
-    WIFIMGR_DEBUG("Stored credential for '" + String(ssid));
+    WIFIMGR_DEBUG("Stored credential for '" + String(ssid) + "'.");
     return true;
 }
 
