@@ -26,6 +26,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 - [ ] refresh interval configurable
 - [ ] option to use small font always (even when displaying mm:ss only)
 - [ ] option to show rounds at top / bottom / none
+- [ ] checkbox in the configuration so the device does not connect by itself to unknown open WiFi networks (anyone nearby could otherwise join the same network and open the config page); the default is decided when the feature is implemented
 
 ## WiFi Manager related
 - [ ] add callback to to validate established connection. Move NTP timesync out of WiFi Manager and have it run through the callback.
