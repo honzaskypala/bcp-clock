@@ -34,6 +34,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] [Battery] Thresholds calibrated by one discharge (brightness 100, static white time, 5 h 19 min from 86 %): blinking indicator ≤ 28 % (~30 min left), battery icon ≤ 16 % (~10 min left), were 20 % / 10 % (~15 and ~6 min); docs/tc002.md, README
 - [x] [TC002] [Installer] README troubleshooting and the install page: if the installer does not work from another macOS terminal app (iTerm2, Warp), run it in the standard Terminal
 - [x] [TC002] [Installer] Reinstall after an OTA update tested on our unit (simulated by flashing the stock `res`, no real update available): settings kept, the installer recognises the state and installs BCP Clock again; docs/tc002.md "Installer"
 - [x] [TC002] [Installer] The installer searches once more (after 2 s) when no clock answers: adbd of the clock may refuse or reset connections for a few seconds; test `TestSearchClocks`

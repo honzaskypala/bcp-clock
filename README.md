@@ -192,8 +192,9 @@ The countdown uses a font 12 pixels high, `mm:ss` as well as `h:mm:ss`. In BCP m
 the two bottom rows; without it (offline mode, chess clock) the countdown sits in the middle of the display.
 The event name and `Round N` use a larger font than on the TC001, readable from a distance.
 
-Low battery: at 20 % the top-left LED blinks red; at 10 % the display alternates every 5 seconds between the
-normal content and an empty battery icon with a red "LOW"; plug in the USB cable. Connection problems are shown as
+Low battery: about 30 minutes before the clock switches off the top-left LED blinks red; about 10 minutes before
+the display alternates every 5 seconds between the normal content and an empty battery
+icon with a red "LOW"; plug in the USB cable. Connection problems are shown as
 on the TC001 (amber or magenta LED, after about 4 minutes the WiFi or plug icon, drawn for the finer display), but
 the TC002 does not reboot: its WiFi belongs to the clock's own firmware. Meanwhile the countdown keeps running from
 the last data. The LEDs of these warnings are stacked from the top; the green LED of an entered app sits below them.

@@ -39,9 +39,10 @@ void drawOverlay(uint16_t* frame, const OverlayState& state);
 
 // ---- Battery ----
 
-// Thresholds in percent as reported by the stock UI (no discharge calibration yet)
-constexpr int TC002_BATTERY_LOW_PERCENT = 20;       // at or below: blinking indicator
-constexpr int TC002_BATTERY_CRITICAL_PERCENT = 10;  // at or below: battery icon in the cycle
+// Thresholds in percent as reported by the stock UI, calibrated by one discharge at full brightness with a white
+// countdown (2026-12-12): 86 % when full, switched off after 5 h 19 min; the last 30 % drain much faster.
+constexpr int TC002_BATTERY_LOW_PERCENT = 28;       // at or below: blinking indicator (~30 min left)
+constexpr int TC002_BATTERY_CRITICAL_PERCENT = 16;  // at or below: battery icon in the cycle (~10 min left)
 constexpr int TC002_BATTERY_HYSTERESIS = 2;         // a level is left only this much above its threshold
 
 enum Tc002BatteryLevel { TC002_BATTERY_UNKNOWN, TC002_BATTERY_OK, TC002_BATTERY_LOW, TC002_BATTERY_CRITICAL };
