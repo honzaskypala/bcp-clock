@@ -11,7 +11,7 @@
 ## TC002 support (see docs/tc002.md)
 Requirements: stock firmware and its apps stay, BCP Clock is an extra app; everything runs on the clock (no NAS/PC). Device available since 2026-12 (firmware 2.0.4).
 - [ ] TC002: colours tuned for the TC002 panel (now the TC001 values); higher-resolution fonts
-- [ ] TC002: recovery test (reset key / zkdaemon recovery reflash the older `res`); reinstall after official OTA updates
+- [ ] TC002: recovery test (reset key / zkdaemon recovery reflash the older `res`)
 - [ ] TC002: AWTRIX NG test on the device (overwrites `res` and the bootstrap; ask first)
 
 ## GFX related
@@ -34,6 +34,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] [Installer] Reinstall after an OTA update tested on our unit (simulated by flashing the stock `res`, no real update available): settings kept, the installer recognises the state and installs BCP Clock again; docs/tc002.md "Installer"
 - [x] [TC002] [Installer] The installer searches once more (after 2 s) when no clock answers: adbd of the clock may refuse or reset connections for a few seconds; test `TestSearchClocks`
 - [x] [TC002] [Installer] Gatekeeper with a downloaded installer checked on macOS 27.2: after allowing it in System Settings, a second double-click, **Open Anyway** and Touch ID or the administrator password are needed; README, install page and docs/tc002.md "Installer" updated
 - [x] [TC002] [Installer] Installer tested on Linux (arm64 in a VM: search, dry run, live install; x64 in Docker: dry run with the IP) and on Windows (search, dry run, live install, SmartScreen); Linux `.tar.gz` packed without macOS metadata (GNU tar warned about it); docs/tc002.md "Installer"
