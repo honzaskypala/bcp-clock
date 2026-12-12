@@ -584,6 +584,7 @@ connected, the commit is stopped; `SKIP_DEVICE_TESTS=1 git commit` skips them. T
 | The configuration page does not open | Use the port: `http://<IP of the clock>:8080`. The page closes 5 minutes after it was opened; hold the middle button inside BCP, or switch the clock off and on. |
 | `Invalid event ID` | The event was not found in BCP. Open the configuration page and check the event URL or ID. |
 | The installer finds no clock | The clock and the computer must be in the same WiFi network (not a guest network). Run the installer again. Or type the clock's IP address, shown in the Ulanzi app. |
+| On macOS the installer does not work from iTerm2, Warp or another terminal app (no clock found, `no route to host`) | Run it in the standard macOS **Terminal**. |
 | The clock does not come back after the installation | Wait two more minutes, then switch it off and on. If its own apps work but BCP is missing, run the installer again. |
 | Need more details | The log of `bcpd` is in `/tmp/bcpd.log` on the clock, see [docs/tc002.md](docs/tc002.md). |
 

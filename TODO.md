@@ -34,6 +34,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] [Installer] README troubleshooting and the install page: if the installer does not work from another macOS terminal app (iTerm2, Warp), run it in the standard Terminal
 - [x] [TC002] [Installer] Reinstall after an OTA update tested on our unit (simulated by flashing the stock `res`, no real update available): settings kept, the installer recognises the state and installs BCP Clock again; docs/tc002.md "Installer"
 - [x] [TC002] [Installer] The installer searches once more (after 2 s) when no clock answers: adbd of the clock may refuse or reset connections for a few seconds; test `TestSearchClocks`
 - [x] [TC002] [Installer] Gatekeeper with a downloaded installer checked on macOS 27.2: after allowing it in System Settings, a second double-click, **Open Anyway** and Touch ID or the administrator password are needed; README, install page and docs/tc002.md "Installer" updated
