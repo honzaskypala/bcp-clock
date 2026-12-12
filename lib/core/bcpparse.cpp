@@ -9,19 +9,35 @@
 String parseEventId(const String& input) {
     const String prefix = "event/";
     int idx = input.indexOf(prefix);
-    if (idx == -1) {
-        return input;
-    }
     String id = "";
-    for (idx += prefix.length(); idx < (int) input.length(); idx++) {
-        char c = input[idx];
-        if (c == '?' || c == '#' || c == '/') {
-            break;
-        } else {
-            id += c;
+    if (idx == -1) {
+        id = input;
+    } else {
+        for (idx += prefix.length(); idx < (int) input.length(); idx++) {
+            char c = input[idx];
+            if (c == '?' || c == '#' || c == '/') {
+                break;
+            } else {
+                id += c;
+            }
         }
     }
+    id.trim();  // a space or a line end copied together with the ID
     return id;
+}
+
+bool isEventIdValid(const String& id) {
+    if (id.length() == 0) {
+        return false;
+    }
+    for (unsigned int i = 0; i < id.length(); i++) {
+        char c = id[i];
+        bool allowed = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '-' || c == '_';
+        if (!allowed) {
+            return false;
+        }
+    }
+    return true;
 }
 
 template <typename TInput>

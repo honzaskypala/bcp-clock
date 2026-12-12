@@ -14,8 +14,8 @@
 void CBCPEvent::setID(const String& newID) {
     fullId_ = newID;
     id_ = parseEventId(newID);
-    if (id_.length() == 0) {
-        idState_ = ID_INVALID;
+    if (!isEventIdValid(id_)) {
+        idState_ = ID_INVALID;   // nothing is sent to BCP for it
     } else {
         idState_ = restoreSnapshot() ? ID_VALID : ID_UNKNOWN;
     }
@@ -28,7 +28,7 @@ bool CBCPEvent::refreshData() {
     if (fake_) return true;
 #endif
     lastStatus_ = 0;
-    if (id_.length() == 0) return false;
+    if (!isEventIdValid(id_)) return false;
 
     int status = requestBcp("/v2/events/" + id_, &CBCPEvent::handleEventOverviewPayload);
     lastStatus_ = status;

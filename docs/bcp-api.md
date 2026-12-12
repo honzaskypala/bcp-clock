@@ -3,6 +3,8 @@
 - `GET https://newprod-api.bestcoastpairings.com/v2/events/<id>` → `name`, `status.started/ended/numberOfRounds/currentRound`.
   The response is ~6 KB; `parseOverview` uses an ArduinoJson filter to keep only `name` and `status`.
   Spec: https://github.com/honzaskypala/bcp-api/blob/main/bcp-api.yaml
+- The event ID (also the one taken from an event URL) is trimmed and must consist of letters, digits, `-` and `_` only,
+  otherwise it is treated as invalid and nothing is sent to BCP.
 - `GET .../v1/events/<id>/timer?round=<n>` (no v2 exists) → `timerLength`, `startTime`, `endTime` (UTC ISO), `timerPaused`, `pausedTimeRemaining`.
   A round without a timer (also a non-existent round) returns `200 {}`, not 404. BCP has no way to cancel a started timer.
 - Header `client-id: web-app`. Unofficial API.

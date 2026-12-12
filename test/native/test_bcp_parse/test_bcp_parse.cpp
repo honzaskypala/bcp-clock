@@ -30,9 +30,24 @@ static void test_eventId_empty() {
     TEST_ASSERT_EQUAL_STRING("", parseEventId("https://www.bestcoastpairings.com/event/?x=1").c_str());
 }
 
-// Documents current behaviour: surrounding whitespace is kept (no trim)
-static void test_eventId_whitespaceKept() {
-    TEST_ASSERT_EQUAL_STRING(" AbC123 ", parseEventId(" AbC123 ").c_str());
+// Surrounding white space is removed: a space or a line end is easily copied together with the ID
+static void test_eventId_whitespaceTrimmed() {
+    TEST_ASSERT_EQUAL_STRING("AbC123", parseEventId(" AbC123 ").c_str());
+    TEST_ASSERT_EQUAL_STRING("AbC123", parseEventId("AbC123\r\n").c_str());
+    TEST_ASSERT_EQUAL_STRING("AbC123", parseEventId("https://www.bestcoastpairings.com/event/AbC123 ").c_str());
+    TEST_ASSERT_EQUAL_STRING("", parseEventId("   ").c_str());
+}
+
+static void test_eventId_validity() {
+    TEST_ASSERT_TRUE(isEventIdValid("AbC123xyz"));
+    TEST_ASSERT_TRUE(isEventIdValid("a-b_C9"));
+    TEST_ASSERT_FALSE(isEventIdValid(""));
+    TEST_ASSERT_FALSE(isEventIdValid("Ab C"));
+    TEST_ASSERT_FALSE(isEventIdValid("Ab/C"));
+    TEST_ASSERT_FALSE(isEventIdValid("Ab?x=1"));
+    TEST_ASSERT_FALSE(isEventIdValid("Ab#C"));
+    TEST_ASSERT_FALSE(isEventIdValid("Ab\nC"));
+    TEST_ASSERT_FALSE(isEventIdValid("Abč"));
 }
 
 // ---- event overview (/v2/events/<id>) ----
@@ -194,7 +209,8 @@ int main() {
     RUN_TEST(test_eventId_plainId);
     RUN_TEST(test_eventId_fromUrl);
     RUN_TEST(test_eventId_empty);
-    RUN_TEST(test_eventId_whitespaceKept);
+    RUN_TEST(test_eventId_whitespaceTrimmed);
+    RUN_TEST(test_eventId_validity);
     RUN_TEST(test_overview_running);
     RUN_TEST(test_overview_v2);
     RUN_TEST(test_overview_missingStatus);

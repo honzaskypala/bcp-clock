@@ -8,8 +8,11 @@
 #include <ArduinoJson.h>  // ARDUINOJSON_ENABLE_ARDUINO_STREAM
 #include <time.h>
 
-// Event ID from an ID or an event URL (".../event/<id>[/?#...]"); "" if there is none
+// Event ID from an ID or an event URL (".../event/<id>[/?#...]"), surrounding white space removed; "" if there is none
 String parseEventId(const String& input);
+
+// An ID that can be put into the API path: letters, digits, '-' and '_' only (BCP IDs are alphanumeric)
+bool isEventIdValid(const String& id);
 
 struct EventOverview {
     String name;
