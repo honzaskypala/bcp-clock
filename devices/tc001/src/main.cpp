@@ -110,9 +110,8 @@ static void handleButtons() {
 
 // Applies a configuration saved on the config page
 static void handleConfigUpdate() {
-    if (!Config.configUpdated) return;
+    if (!Config.applyConfigUpdate()) return;
     MAIN_DEBUG("Configuration updated.");
-    Config.configUpdated = false;
 #if BCP_FEATURE_WIFIMGR
     WiFi.setHostname(Config.hostname().c_str());   // DHCP hostname applies at the next WiFi connection
 #endif

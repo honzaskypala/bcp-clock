@@ -134,8 +134,7 @@ static int runEvent(const char* host) {
     logLine("mode: %s", modes[currentMode]->name());
     while (!stopRequested) {
         Config.handleClient();
-        if (Config.configUpdated) {
-            Config.configUpdated = false;
+        if (Config.applyConfigUpdate()) {
             modes[currentMode]->onConfigUpdated(hw);
         }
         handleButtons(hw);

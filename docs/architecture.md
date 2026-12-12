@@ -10,6 +10,9 @@
 - Both contexts draw to the same `FastLED_NeoMatrix` and share `scrollingText`/`progressIndicator`.
   All display access in `tc001.cpp` goes through a recursive mutex (`DisplayLock`); keep new drawing
   code inside it and keep slow work (HTTP, config server) outside.
+- Config values: the config page handler runs in `handleEvents` and never writes the members that `loop()` reads.
+  A saved form goes to NVS and to `pending_`; `loop()` calls `Config.applyConfigUpdate()`, which copies it to the
+  members. The members are written only by the main loop; the handler reads them under `valuesMutex_`.
 - Both tasks run on core 1 with the same priority, so FreeRTOS time-slices them; a blocking HTTPS
   request in `loop()` does not stop the countdown redraw (measured 1 redraw/s during fetches). Core 0
   is left to the WiFi stack on purpose: the display task next to it risks FastLED flicker.

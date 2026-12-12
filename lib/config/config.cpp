@@ -78,6 +78,7 @@ ConfigValues readConfig(Preferences& prefs) {
 
 CConfig::CConfig() {
     serverMutex_ = xSemaphoreCreateRecursiveMutex();
+    valuesMutex_ = xSemaphoreCreateRecursiveMutex();
 
     // Default configuration values
     event_ = DEF_EVENT;
@@ -128,7 +129,27 @@ CConfig::CConfig() {
 
 // ---- Save configuration to persistent storage ----
 
-void CConfig::savePreferences() {
+ConfigValues CConfig::currentValues() const {
+    ConfigValues v;
+    v.event = event_;
+    v.yellow = yellow_;
+    v.red = red_;
+    v.beep = beep_;
+    v.hostname = hostname_;
+    v.mode = mode_;
+#if BCP_MODE_OFFLINE
+    v.offline = offline_;
+#endif
+#if BCP_MODE_CHESS
+    v.chess = chess_;
+#endif
+#if BCP_FEATURE_BRIGHTNESS
+    v.brightness = brightness_;
+#endif
+    return v;
+}
+
+void CConfig::savePreferences(const ConfigValues& v) {
     if (!ensureNvsReady()) {
         CONFIG_DEBUG("NVS not ready for writing");
         return;
@@ -139,19 +160,19 @@ void CConfig::savePreferences() {
         return;
     }
     CONFIG_DEBUG("Saving preferences");
-    prefs.putString("event", event_);
-    prefs.putLong("yellow", yellow_);
-    prefs.putLong("red", red_);
-    prefs.putBool("beep", beep_);
-    prefs.putString("hostname", hostname_);
+    prefs.putString("event", v.event);
+    prefs.putLong("yellow", v.yellow);
+    prefs.putLong("red", v.red);
+    prefs.putBool("beep", v.beep);
+    prefs.putString("hostname", v.hostname);
 #if BCP_MODE_OFFLINE
-    prefs.putLong("offline", offline_);
+    prefs.putLong("offline", v.offline);
 #endif
 #if BCP_MODE_CHESS
-    prefs.putLong("chess", chess_);
+    prefs.putLong("chess", v.chess);
 #endif
 #if BCP_FEATURE_BRIGHTNESS
-    prefs.putUChar("bright", brightness_);
+    prefs.putUChar("bright", v.brightness);
 #endif
     prefs.end();
     CONFIG_DEBUG("Preferences saved");
@@ -206,6 +227,7 @@ void CConfig::erase() {
     prefs.clear();
     prefs.end();
     CONFIG_DEBUG("Preferences cleared");
+    updatePending_ = false;   // a form saved before is gone
     // Reset to defaults
     event_ = DEF_EVENT;
     yellow_ = DEF_YELLOW;
@@ -274,7 +296,7 @@ void CConfig::startConfigServer(unsigned long timeoutMs) {
     
     configServer->begin();
 #if BCP_FEATURE_MDNS
-    startMdns();
+    startMdns(hostname_);
 #endif
     _serverStartMs = millis();
     _serverTimeoutMs = timeoutMs; // 0 => no timeout
@@ -295,9 +317,9 @@ void CConfig::stopConfigServer() {
 
 #if BCP_FEATURE_MDNS
 // The config page is also reachable at http://<hostname>.local while the server runs
-void CConfig::startMdns() {
-    if (MDNS.begin(hostname_.c_str())) {
-        CONFIG_DEBUG("mDNS started: http://" + hostname_ + ".local");
+void CConfig::startMdns(const String& hostname) {
+    if (MDNS.begin(hostname.c_str())) {
+        CONFIG_DEBUG("mDNS started: http://" + hostname + ".local");
     } else {
         CONFIG_DEBUG("mDNS start failed");
     }
@@ -352,7 +374,7 @@ void CConfig::handleConfigRoot() {
     if (status.length() > 0) {
         page += "<div class='status ok'>" + status + "</div>";
     }
-    appendConfigFormHtml(page);
+    appendConfigFormHtml(page, formValues());
     page += CONFIG_PAGE_SCRIPT;
 #if BCP_FEATURE_WIFIMGR
     page += WifiMgr.buildStoredWifisHtml();
@@ -373,13 +395,20 @@ String CConfig::statusMessage() {
     return "";
 }
 
-void CConfig::appendConfigFormHtml(String& html) {
+// The values the form shows: just saved ones that the main loop has not taken over yet, else the current ones.
+// Runs in the config server task, so the members are read under valuesMutex_.
+ConfigValues CConfig::formValues() {
+    ServerLock lock(valuesMutex_);
+    return updatePending_ ? pending_ : currentValues();
+}
+
+void CConfig::appendConfigFormHtml(String& html, const ConfigValues& v) {
     html += "<form method='POST' action='/config'>";
 #if BCP_MODE_BCP
     html += "<div class='row'>"
                     "<label for='event'>Event:</label>"
                     "<div class='input-wrapper'>"
-                        "<input type='text' id='event' name='event' placeholder='Enter event ID or event URL' value='" + WebUI::escapeHtml(event_) + "'>"
+                        "<input type='text' id='event' name='event' placeholder='Enter event ID or event URL' value='" + WebUI::escapeHtml(v.event) + "'>"
                         "<a class='clear-text' onclick='clearInput(this);return false;'>⨂</a>"
                     "</div>"
                 "</div>";
@@ -387,32 +416,32 @@ void CConfig::appendConfigFormHtml(String& html) {
     html += WebUI::buildSectionHeader("Colour thresholds");
     html += "<div class='row threshold'>"
                 "<label for='yellow'>Yellow:</label>"
-                "<input type='text' id='yellow' name='yellow' value='" + secondsToTime(yellow_) + "'>"
+                "<input type='text' id='yellow' name='yellow' value='" + secondsToTime(v.yellow) + "'>"
             "</div>"
             "<div class='row threshold'>"
                 "<label for='red'>Red:</label>"
-                "<input type='text' id='red' name='red' value='" + secondsToTime(red_) + "'>"
+                "<input type='text' id='red' name='red' value='" + secondsToTime(v.red) + "'>"
             "</div>"
             "<div class='row check'>"
-                "<input type='checkbox' id='beep' name='beep' value='1'" + (beep_ ? " checked" : "") + ">"
+                "<input type='checkbox' id='beep' name='beep' value='1'" + (v.beep ? " checked" : "") + ">"
                 "<label for='beep'>Acoustic signals</label>"
             "</div>";
 #if BCP_MODE_OFFLINE
     html += WebUI::buildSectionHeader("Offline mode");
     html += "<div class='row'>"
                 "<label for='offline'>Round:</label>"
-                "<input type='text' id='offline' name='offline' value='" + secondsToTime(offline_) + "'>"
+                "<input type='text' id='offline' name='offline' value='" + secondsToTime(v.offline) + "'>"
             "</div>";
 #endif
 #if BCP_MODE_CHESS
     html += WebUI::buildSectionHeader("Chess clock");
     html += "<div class='row'>"
                 "<label for='chess'>Round:</label>"
-                "<input type='text' id='chess' name='chess' value='" + secondsToTime(chess_) + "'>"
+                "<input type='text' id='chess' name='chess' value='" + secondsToTime(v.chess) + "'>"
             "</div>";
 #endif
 #if BCP_FEATURE_BRIGHTNESS
-    String bright(brightness_);
+    String bright(v.brightness);
     html += WebUI::buildSectionHeader("Display");
     html += "<div class='row'>"
                 "<label for='brightness'>Brightness:</label>"
@@ -425,62 +454,88 @@ void CConfig::appendConfigFormHtml(String& html) {
     html += WebUI::buildSectionHeader("Network");
     html += "<div class='row'>"
                 "<label for='hostname'>Hostname:</label>"
-                "<input type='text' id='hostname' name='hostname' maxlength='32' value='" + WebUI::escapeHtml(hostname_) + "'>"
+                "<input type='text' id='hostname' name='hostname' maxlength='32' value='" + WebUI::escapeHtml(v.hostname) + "'>"
             "</div>";
 #endif
     html += "<div class='actions'><button class='btn btnMain' type='submit'>Save</button></div>"
             "</form>";
 }
 
+// Runs in the config server task: the saved form goes to NVS and to pending_, the members stay as they are
+// until the main loop calls applyConfigUpdate()
 void CConfig::handleConfigPost() {
+    ServerLock lock(valuesMutex_);
+    ConfigValues v = updatePending_ ? pending_ : currentValues();
 #if BCP_MODE_BCP
     if (configServer->hasArg("event")) {
-        event_ = configServer->arg("event");
+        v.event = configServer->arg("event");
     }
 #endif
     if (configServer->hasArg("yellow")) {
-        yellow_ = timeToSeconds(configServer->arg("yellow"));
+        v.yellow = timeToSeconds(configServer->arg("yellow"));
         // an unchecked checkbox is not sent, the yellow field tells the form was posted
-        beep_ = configServer->hasArg("beep");
+        v.beep = configServer->hasArg("beep");
     }
     if (configServer->hasArg("red")) {
-        red_ = timeToSeconds(configServer->arg("red"));
+        v.red = timeToSeconds(configServer->arg("red"));
     }
 #if BCP_MODE_OFFLINE
     if (configServer->hasArg("offline")) {
         long offline = timeToSeconds(configServer->arg("offline"));
-        if (offline > 0) offline_ = offline;  // keep the previous length on an invalid value
+        if (offline > 0) v.offline = offline;  // keep the previous length on an invalid value
     }
 #endif
 #if BCP_MODE_CHESS
     if (configServer->hasArg("chess")) {
         long chess = timeToSeconds(configServer->arg("chess"));
-        if (chess > 1) chess_ = chess;  // keep the previous length on an invalid value
+        if (chess > 1) v.chess = chess;  // keep the previous length on an invalid value
     }
 #endif
 #if BCP_FEATURE_BRIGHTNESS
     if (configServer->hasArg("brightness")) {
-        brightness_ = normalizeBrightness(configServer->arg("brightness").toInt());
+        v.brightness = normalizeBrightness(configServer->arg("brightness").toInt());
     }
 #endif
     if (configServer->hasArg("hostname")) {
         String hostname = sanitizeHostname(configServer->arg("hostname"));
-        if (hostname != hostname_) {
-            hostname_ = hostname;
+        if (hostname != v.hostname) {
+            v.hostname = hostname;
 #if BCP_FEATURE_MDNS
             CONFIG_DEBUG("Hostname changed, restarting mDNS.");
             MDNS.end();
-            startMdns();
+            startMdns(v.hostname);
 #endif
         }
     }
-    
-    savePreferences();
-    
+
+    savePreferences(v);
+    pending_ = v;
+    updatePending_ = true;
+
     configServer->sendHeader("Location", "/?saved=1");
     configServer->send(303);
+}
 
-    configUpdated = true;
+// Called by the main loop
+bool CConfig::applyConfigUpdate() {
+    if (!updatePending_) return false;
+    ServerLock lock(valuesMutex_);
+    event_ = pending_.event;
+    yellow_ = pending_.yellow;
+    red_ = pending_.red;
+    beep_ = pending_.beep;
+    hostname_ = pending_.hostname;
+#if BCP_MODE_OFFLINE
+    offline_ = pending_.offline;
+#endif
+#if BCP_MODE_CHESS
+    chess_ = pending_.chess;
+#endif
+#if BCP_FEATURE_BRIGHTNESS
+    brightness_ = pending_.brightness;
+#endif
+    updatePending_ = false;
+    return true;
 }
 
 #if BCP_FEATURE_WIFIMGR

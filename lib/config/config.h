@@ -63,7 +63,9 @@ public:
     void stopConfigServer();
     void handleClient(); // pump HTTP requests
     bool isConfigServerRunning() const { return configServer != nullptr; }
-    volatile bool configUpdated = false;
+    // Called by the main loop: takes over a configuration saved on the config page, false if there is none.
+    // The page handler runs in another task and never writes the values read by the main loop (see below).
+    bool applyConfigUpdate();
 
 private:
     // ---- Singleton related ----
@@ -87,20 +89,22 @@ private:
 #if BCP_FEATURE_BRIGHTNESS
     uint8_t brightness_;
 #endif
-    void savePreferences();
+    ConfigValues currentValues() const;   // of the members
+    void savePreferences(const ConfigValues& v);
     
     // ---- Configuration HTTP server ----
     WebServer* configServer = nullptr;
     void handleConfigRoot();
     String statusMessage();
-    void appendConfigFormHtml(String& html);
+    void appendConfigFormHtml(String& html, const ConfigValues& v);
+    ConfigValues formValues();   // pending values if there are any, else the current ones
     void handleConfigPost();
 #if BCP_FEATURE_WIFIMGR
     void handleWifiDelete();
     void handleWifiDeleteAll();
 #endif
 #if BCP_FEATURE_MDNS
-    void startMdns();
+    void startMdns(const String& hostname);
 #endif
 
     // ---- HTTP server timeout tracking ----
@@ -109,6 +113,14 @@ private:
 
     // Start/stop run in loop(), handleClient() in the Tc001 event task (same core, they preempt each other)
     SemaphoreHandle_t serverMutex_;
+
+    // The config page handler (event task on the TC001) never writes the members above: a saved form goes to
+    // pending_ (and NVS), applyConfigUpdate() copies it to the members in the main loop. The members are written
+    // only by the main loop; the handler reads them, and applyConfigUpdate() writes them, under valuesMutex_.
+    // Lock order: serverMutex_, then valuesMutex_.
+    SemaphoreHandle_t valuesMutex_;
+    ConfigValues pending_;
+    volatile bool updatePending_ = false;
 
     // ---- Helpers ----
     bool ensureNvsReady();
