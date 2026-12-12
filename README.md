@@ -328,10 +328,10 @@ WiFi. No cable and no other software are needed.
    [release](https://github.com/honzaskypala/bcp-clock/releases): `bcp-clock-tc002-installer-<version>-<system>`).
 2. Start it:
    - **macOS**: open the zip file and double-click `bcp-clock-tc002-installer`. macOS refuses the first start
-     because the program is not signed by Apple: click **Done**, open **System Settings > Privacy & Security**,
-     click **Open Anyway** next to the message about the installer and confirm. When macOS asks whether
-     *Terminal* may find devices on your local network, click **Allow** (without it the installer cannot reach
-     the clock).
+     because the program is not signed by Apple: click **Done** (not *Move to Trash*), open **System Settings >
+     Privacy & Security** and click **Open Anyway** next to the message about the installer. The installer does
+     not start by itself: double-click it again and click **Open Anyway** in the dialog that appears, then confirm
+     with Touch ID or an administrator name and password.
    - **Windows**: if the browser warns that the file is not commonly downloaded, choose **Keep**. Double-click
      the `.exe` file. If *Windows protected your PC* appears (the program is not signed), click **More info**
      and **Run anyway**. If Windows says *Smart App Control blocked an app*, it cannot be allowed for one
@@ -583,7 +583,7 @@ connected, the commit is stopped; `SKIP_DEVICE_TESTS=1 git commit` skips them. T
 | The buttons change the volume instead of controlling BCP Clock | Enter BCP first: short knob press, then hold the knob (see [Controls](#controls)). |
 | The configuration page does not open | Use the port: `http://<IP of the clock>:8080`. The page closes 5 minutes after it was opened; hold the middle button inside BCP, or switch the clock off and on. |
 | `Invalid event ID` | The event was not found in BCP. Open the configuration page and check the event URL or ID. |
-| The installer finds no clock | The clock and the computer must be in the same WiFi network (not a guest network). On a Mac, allow *Local Network* for Terminal in System Settings > Privacy & Security > Local Network. Or type the clock's IP address, shown in the Ulanzi app. |
+| The installer finds no clock | The clock and the computer must be in the same WiFi network (not a guest network). Run the installer again. Or type the clock's IP address, shown in the Ulanzi app. |
 | The clock does not come back after the installation | Wait two more minutes, then switch it off and on. If its own apps work but BCP is missing, run the installer again. |
 | Need more details | The log of `bcpd` is in `/tmp/bcpd.log` on the clock, see [docs/tc002.md](docs/tc002.md). |
 

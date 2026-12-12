@@ -12,7 +12,6 @@
 Requirements: stock firmware and its apps stay, BCP Clock is an extra app; everything runs on the clock (no NAS/PC). Device available since 2026-12 (firmware 2.0.4).
 - [ ] TC002: colours tuned for the TC002 panel (now the TC001 values); higher-resolution fonts
 - [ ] TC002: recovery test (reset key / zkdaemon recovery reflash the older `res`); reinstall after official OTA updates
-- [ ] TC002: installer – Gatekeeper with a downloaded file
 - [ ] TC002: AWTRIX NG test on the device (overwrites `res` and the bootstrap; ask first)
 
 ## GFX related
@@ -35,6 +34,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] [Installer] Gatekeeper with a downloaded installer checked on macOS 27.2: after allowing it in System Settings, a second double-click, **Open Anyway** and Touch ID or the administrator password are needed; README, install page and docs/tc002.md "Installer" updated
 - [x] [TC002] [Installer] Installer tested on Linux (arm64 in a VM: search, dry run, live install; x64 in Docker: dry run with the IP) and on Windows (search, dry run, live install, SmartScreen); Linux `.tar.gz` packed without macOS metadata (GNU tar warned about it); docs/tc002.md "Installer"
 - [x] [TC002] Alert icons redrawn for the full 52x16 resolution (were the TC001 icons drawn 2x): battery with a red "LOW", struck-through WiFi fan with "WiFi", unplugged plug and socket, as character art in `daemon/overlay.cpp`; amber (224, 140, 0), further from red on the panel; the other colours checked on the panel by the user and kept; test `test_tc002_overlay`; README and docs/tc002.md updated
 - [x] [TC002] [Installer] TC002 installer `tools/tc002-installer` (Go, one self-contained program per system, `bcpd` and the bootstrap embedded): own adb client over TCP, squashfs reader/writer with xz CRC32 for the kernel, `update.img` packer (byte-identical to atomicstack's), `res` recognition and install/uninstall changes (verified on both dumps), network search, flashing through the stock upgrade path with backup and read-back; install, uninstall and install again tested on our unit (the kernel mounts our image, uninstall restores the stock content); `tools/tc002_build_installer.sh`, bootstrap build moved to `tools/tc002_build_boot.sh`; install page with a TC002 section, release workflow, README installation and troubleshooting; docs/tc002.md "Installer"
