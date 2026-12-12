@@ -36,6 +36,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 
 ## Done
 - [x] [Bugfix] wifimgr dev log: closing quote added
+- [x] [Bugfix] config: yellow/red read with the type they are stored with, no NVS type-mismatch errors in the boot log
 - [x] [Bugfix] Code review finding 6: event ID is trimmed and validated (letters, digits, '-', '_') before it goes into the API path.
 - [x] [TC002] [Bugfix] WebServer shim: the limit of 2 s applied to each wait for data, so a client sending one byte at a time could hold up the daemon loop for hours; the whole request now has a 3 s limit and a request larger than 16 KB gets 413 instead of being cut; test test_tc002_webserver
 - [x] [Bugfix] Config page saved into the Config members from the TC001 event task while loop() read them (String event ID and hostname: a possible read of freed memory): the handler now saves to NVS and to a pending copy, Config.applyConfigUpdate() in the main loop takes it over; the page shows the pending values until then

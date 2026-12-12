@@ -13,6 +13,11 @@
 // As NVS: a value read with another type than it was stored with gives the default; a read-only begin()
 // fails while the namespace does not exist. Bytes are stored as {"hex": "..."}. Changes are written to the
 // file (atomically: temporary file + rename) by end().
+// Value types of the ESP32 core; the shim only knows strings and integers (reported as PT_I32)
+typedef enum {
+    PT_I8, PT_U8, PT_I16, PT_U16, PT_I32, PT_U32, PT_I64, PT_U64, PT_STR, PT_BLOB, PT_INVALID
+} PreferenceType;
+
 class Preferences {
 public:
     Preferences();
@@ -34,6 +39,7 @@ public:
     size_t putString(const char* key, const String& value) { return putString(key, value.c_str()); }
     size_t putBytes(const char* key, const void* value, size_t length);
 
+    PreferenceType getType(const char* key);
     bool getBool(const char* key, bool defaultValue = false);
     uint8_t getUChar(const char* key, uint8_t defaultValue = 0);
     int32_t getLong(const char* key, int32_t defaultValue = 0);

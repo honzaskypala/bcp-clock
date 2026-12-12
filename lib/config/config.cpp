@@ -44,21 +44,26 @@ static const uint8_t DEF_BRIGHT = BRIGHTNESS_MAX;   // percent
 static constexpr const char* CONFIG_NS = "config";
 // ---- Read configuration values from an opened Preferences namespace ----
 
+// Old releases stored the thresholds as "m[:ss]" strings, newer ones as seconds; read each key with its own
+// type (a read with another type is logged as an NVS error).
+static long readSeconds(Preferences& prefs, const char* key, long defaultValue) {
+    switch (prefs.getType(key)) {
+        case PT_STR: {
+            String s = prefs.getString(key, "");
+            return s.length() > 0 ? timeToSeconds(s) : defaultValue;
+        }
+        case PT_I32:
+            return prefs.getLong(key, defaultValue);
+        default:
+            return defaultValue;
+    }
+}
+
 ConfigValues readConfig(Preferences& prefs) {
     ConfigValues v;
     v.event = prefs.getString("event", DEF_EVENT);
-    // Prefer integer keys; if missing or type-mismatch, try string fallback
-    v.yellow = prefs.getLong("yellow", DEF_YELLOW);
-    v.red = prefs.getLong("red", DEF_RED);
-    String yStr = prefs.getString("yellow", "");
-    String rStr = prefs.getString("red", "");
-    if (yStr.length() > 0) {
-        // parse m[:ss] as minutes/seconds (same as config webpage form)
-        v.yellow = timeToSeconds(yStr);
-    }
-    if (rStr.length() > 0) {
-        v.red = timeToSeconds(rStr);
-    }
+    v.yellow = readSeconds(prefs, "yellow", DEF_YELLOW);
+    v.red = readSeconds(prefs, "red", DEF_RED);
     v.beep = prefs.getBool("beep", DEF_BEEP);
     v.hostname = sanitizeHostname(prefs.getString("hostname", DEF_HOSTNAME));
     v.mode = prefs.getUChar("mode", DEF_MODE);

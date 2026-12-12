@@ -147,6 +147,13 @@ size_t Preferences::putBytes(const char* key, const void* value, size_t length) 
 
 // ---- Reading: another type than stored gives the default ----
 
+PreferenceType Preferences::getType(const char* key) {
+    if (!store_) return PT_INVALID;
+    JsonVariant v = store_->value(key);
+    if (v.is<const char*>()) return PT_STR;
+    return v.is<int32_t>() ? PT_I32 : PT_INVALID;
+}
+
 bool Preferences::getBool(const char* key, bool defaultValue) {
     if (!store_) return defaultValue;
     JsonVariant v = store_->value(key);
