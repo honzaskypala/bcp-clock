@@ -59,5 +59,6 @@ private:
     String headers_;
     bool responded_ = false;
 
-    bool readRequest(String& method, String& path);
+    static const int REQUEST_FAILED = -1;
+    int readRequest(String& method, String& path);   // 0 = read, REQUEST_FAILED, or 413 = too large
 };

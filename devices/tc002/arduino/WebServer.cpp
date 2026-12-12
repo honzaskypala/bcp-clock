@@ -7,18 +7,27 @@
 #include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/time.h>
+#include <time.h>
 #include <unistd.h>
 
 uint16_t WebServer::port80Replacement = 8080;
 
 static const size_t MAX_REQUEST_BYTES = 16384;
-static const int CLIENT_TIMEOUT_S = 2;
+static const int CLIENT_TIMEOUT_S = 2;            // one send or one wait for data
+static const long REQUEST_TIMEOUT_MS = 3000;      // the whole request: a client sending slowly must not hold up the loop
+
+static long elapsedMs(const struct timespec& since) {
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (now.tv_sec - since.tv_sec) * 1000 + (now.tv_nsec - since.tv_nsec) / 1000000;
+}
 
 WebServer::WebServer(int port) : port_(port == 80 ? port80Replacement : static_cast<uint16_t>(port)) {}
 
@@ -92,14 +101,24 @@ static void parseArgs(const std::string& text, std::vector<std::pair<String, Str
     }
 }
 
-bool WebServer::readRequest(String& method, String& path) {
+// 0 = request read, REQUEST_FAILED = nothing usable (error, timeout), 413 = larger than MAX_REQUEST_BYTES
+int WebServer::readRequest(String& method, String& path) {
     std::string data;
     size_t headerEnd = std::string::npos, contentLength = 0;
     char buffer[2048];
-    while (data.size() < MAX_REQUEST_BYTES) {
-        if (headerEnd != std::string::npos && data.size() >= headerEnd + 4 + contentLength) break;
+    struct timespec started;
+    clock_gettime(CLOCK_MONOTONIC, &started);
+    for (;;) {
+        if (headerEnd != std::string::npos) {
+            if (headerEnd + 4 + contentLength > MAX_REQUEST_BYTES) return 413;
+            if (data.size() >= headerEnd + 4 + contentLength) break;
+        }
+        if (data.size() >= MAX_REQUEST_BYTES) break;
+        long left = REQUEST_TIMEOUT_MS - elapsedMs(started);
+        struct pollfd p = {clientFd_, POLLIN, 0};
+        if (left <= 0 || poll(&p, 1, static_cast<int>(left)) != 1) return REQUEST_FAILED;
         ssize_t n = recv(clientFd_, buffer, sizeof(buffer), 0);
-        if (n <= 0) return false;
+        if (n <= 0) return REQUEST_FAILED;
         data.append(buffer, n);
         if (headerEnd == std::string::npos && (headerEnd = data.find("\r\n\r\n")) != std::string::npos) {
             std::string head = data.substr(0, headerEnd);
@@ -108,19 +127,19 @@ bool WebServer::readRequest(String& method, String& path) {
             if (cl != std::string::npos) contentLength = strtoul(head.c_str() + cl + 17, nullptr, 10);
         }
     }
-    if (headerEnd == std::string::npos) return false;
+    if (headerEnd == std::string::npos) return REQUEST_FAILED;
 
     // "METHOD /path?query HTTP/1.x"
     std::string line = data.substr(0, data.find("\r\n"));
     size_t sp1 = line.find(' '), sp2 = line.rfind(' ');
-    if (sp1 == std::string::npos || sp2 <= sp1) return false;
+    if (sp1 == std::string::npos || sp2 <= sp1) return REQUEST_FAILED;
     method = String(line.substr(0, sp1));
     std::string target = line.substr(sp1 + 1, sp2 - sp1 - 1);
     size_t q = target.find('?');
     path = String(target.substr(0, q));
     if (q != std::string::npos) parseArgs(target.substr(q + 1), args_);
     parseArgs(data.substr(headerEnd + 4, contentLength), args_);  // form body
-    return true;
+    return 0;
 }
 
 void WebServer::handleClient() {
@@ -136,7 +155,10 @@ void WebServer::handleClient() {
     headers_ = "";
     responded_ = false;
     String method, path;
-    if (readRequest(method, path)) {
+    int read = readRequest(method, path);
+    if (read == 413) {
+        send(413, "text/plain", "Request too large");
+    } else if (read == 0) {
         HTTPMethod m = method == "GET" ? HTTP_GET : method == "POST" ? HTTP_POST
                      : method == "DELETE" ? HTTP_DELETE : HTTP_ANY;
         bool handled = false;
@@ -180,6 +202,7 @@ static const char* reasonPhrase(int code) {
         case 303: return "See Other";
         case 400: return "Bad Request";
         case 404: return "Not Found";
+        case 413: return "Payload Too Large";
         default:  return code >= 500 ? "Internal Server Error" : "Status";
     }
 }

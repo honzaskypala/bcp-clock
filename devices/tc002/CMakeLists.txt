@@ -146,6 +146,10 @@ if(BCP_TESTS)
     target_link_libraries(test_tc002_screen PRIVATE gfx core unity)
     add_test(NAME test_tc002_screen COMMAND test_tc002_screen)
 
+    add_executable(test_tc002_webserver test/test_tc002_webserver/test_tc002_webserver.cpp)
+    target_link_libraries(test_tc002_webserver PRIVATE arduino_config unity Threads::Threads)
+    add_test(NAME test_tc002_webserver COMMAND test_tc002_webserver)
+
     add_executable(test_tc002_overlay test/test_tc002_overlay/test_tc002_overlay.cpp daemon/overlay.cpp)
     target_link_libraries(test_tc002_overlay PRIVATE core unity)
     add_test(NAME test_tc002_overlay COMMAND test_tc002_overlay)
