@@ -5,6 +5,9 @@
 #include "tc001.h"
 
 #include <f3x5.h>
+#if BCP_FEATURE_EMOJI
+#include <f3x5-emoji.h>
+#endif
 #include <f4x6.h>
 #include <WiFi.h>
 #include <sys/time.h>
@@ -237,7 +240,11 @@ void Tc001::displayEventName(const CBCPEvent& event) {
     displayState = DISPLAY_EVENT_NAME;
     stopAnimations();
     matrix.clear();
+#if BCP_FEATURE_EMOJI
+    scrollingText = new ScrollingText(&matrix, event.name(), 0, 7, defaultFont, &F3x5Emoji);
+#else
     scrollingText = new ScrollingText(&matrix, event.name(), 0, 7, defaultFont, true);
+#endif
     showMatrix();
 }
 

@@ -31,6 +31,9 @@ GFXcanvas16 *ScrollingText::createCanvas(uint16_t w, uint16_t h, const GFXfont *
         } else {
             utf8Canvas->setFont((UTF8_32BitFont *) gfxFont);
         }
+#if BCP_FEATURE_EMOJI
+        utf8Canvas->setEmojiFont(emojiFont_);
+#endif
         return utf8Canvas;
     }
 #endif // _UTF8_32BIT_FONT_H_
@@ -40,6 +43,13 @@ GFXcanvas16 *ScrollingText::createCanvas(uint16_t w, uint16_t h, const GFXfont *
 }
 
 void ScrollingText::append(const char *text, int16_t color, bool newStart, uint16_t lpad, uint16_t rpad) {
+#if BCP_FEATURE_EMOJI
+    String replaced;
+    if (emojiFont_ != nullptr) {
+        replaced = replaceEmoji(text, emojiFont_->keys, emojiFont_->count);
+        text = replaced.c_str();
+    }
+#endif
     int16_t x1, y1;
     uint16_t w, h;
     measureText(text, &x1, &y1, &w, &h);
@@ -164,6 +174,18 @@ void ScrollingText::measureChar(const unsigned char c, int16_t *x, int16_t *y, i
 #else
     const bool isUTF8 = false;
 #endif // _UTF8_32BIT_FONT_H_
+
+#if BCP_FEATURE_EMOJI
+    if (const EmojiGlyph *emoji = findEmojiGlyph(emojiFont_, cp)) {
+        int16_t x1 = *x, y1 = *y + emoji->yOffset, x2 = x1 + emoji->width - 1, y2 = y1 + emoji->height - 1;
+        if (x1 < *minx) *minx = x1;
+        if (y1 < *miny) *miny = y1;
+        if (x2 > *maxx) *maxx = x2;
+        if (y2 > *maxy) *maxy = y2;
+        *x += emoji->width + 1;
+        return;
+    }
+#endif
 
     const GFXfont *font = gfxFont_;
     if (font != nullptr && isSegFont_) {

@@ -5,6 +5,9 @@
 #include "screen.h"
 #include "frameoutput.h"
 #include "f4x6text.h"
+#if BCP_FEATURE_EMOJI
+#include "f4x6text-emoji.h"
+#endif
 #include "f7x12.h"
 #include "fonts.h"
 #include <f4x6.h>
@@ -147,9 +150,19 @@ void Tc002Screen::drawRoundIndicator(int currentRound, int totalRounds) {
 
 void Tc002Screen::startScrolling(const char* text, uint16_t color, bool loop, bool large) {
     canvas_.fillScreen(COLOR_BLACK);
-    scrollingText_.reset(new ScrollingText(&canvas_, text, 0, large ? LARGE_TEXT_BASELINE : TEXT_BASELINE,
-                                           large ? &F4x6Text[0] : &F3x5[0], true, color,
-                                           FRAME_WIDTH, loop ? DEFAULT_RPAD : ONCE_RPAD, loop));
+    const int16_t baseline = large ? LARGE_TEXT_BASELINE : TEXT_BASELINE;
+    const UTF8_32BitFont* font = large ? &F4x6Text[0] : &F3x5[0];
+    const uint16_t rpad = loop ? DEFAULT_RPAD : ONCE_RPAD;
+#if BCP_FEATURE_EMOJI
+    if (large) {   // emoji are drawn for F4x6Text only (event names)
+        scrollingText_.reset(new ScrollingText(&canvas_, text, 0, baseline, font, &F4x6TextEmoji, color,
+                                               FRAME_WIDTH, rpad, loop));
+    } else
+#endif
+    {
+        scrollingText_.reset(new ScrollingText(&canvas_, text, 0, baseline, font, true, color,
+                                               FRAME_WIDTH, rpad, loop));
+    }
     scrollStepAt_ = 0;
     changed_ = true;
 }

@@ -34,7 +34,7 @@ COLORS = [0xFFFFFF, 0xFFFF00, 0xFF0000, 0x008000, 0xFF00FF, 0x000000]  # Countdo
 RENAMED = [
     (r"(?<![\w.])(epoch_ms|now_ms)\(", r"t_\1("),
     (r"(?<![\w.])(store|http|sound|sensor|rotation)\.", r"t_\1."),
-    (r"(?<![\w.])(rect_fill|pixel|text_ink_width|scroll_text|text|clear|font|width|height)\(", r"t_\1("),
+    (r"(?<![\w.])(rect_fill|pixel|text_width|text_ink_width|scroll_text|text|clear|font|width|height)\(", r"t_\1("),
 ]
 
 

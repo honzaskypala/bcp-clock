@@ -1,0 +1,216 @@
+# Flags of the sovereign states (UN members, Vatican, Palestine, Taiwan, Kosovo), drawn from shapes into both
+# sizes: 9x6 (F3x5, TC001) and 12x8 (F4x6Text, TC002). One flag per line: <ISO code> <name>: <op>; <op>...
+# Ops paint in order; an op name with the suffix 1 or 2 paints only the small or the large size.
+# Coordinates are on a 36x24 grid. Colours as in the emoji drawings.
+#   h <colour>[:<weight>]...   horizontal stripes      v ...   vertical stripes
+#   r <colour> x0,y0 x1,y1     rectangle               p <colour> x,y x,y x,y...   polygon
+#   d <colour> x,y <radius>    disc                    l <colour> x0,y0 x1,y1 <width>   line
+#   a <col>,<row> <pixels>/<pixels>...   pixel drawing at a pixel position (use a1/a2), '.' keeps the pixel
+#   w <pixels>   another width of the flag (use w1/w2)
+
+# ---- Europe ----
+AL Albania: h R; a1 3,1 K.K/KKK/.K./K.K; a2 4,2 K..K/.KK./KKKK/.KK./K..K
+AD Andorra: v B Y R; d N 18,12 4
+AT Austria: h R W R
+BY Belarus: h R:2 G:1; r W 0,0 4,24; a1 0,0 ./R/./R/./R; a2 0,0 ./R/./R/./R/./R
+BE Belgium: v K Y R
+BA Bosnia and Herzegovina: h B; p Y 10,0 30,0 30,20; a1 1,0 W/.W/..W/...W/....W/.....W; a2 2,0 W/.W/..W/...W/....W/.....W/......W/.......W
+BG Bulgaria: h W G R
+HR Croatia: h R W B; a1 3,1 RWR/WRW/RWR; a2 4,2 RWRW/WRWR/RWRW/.RW.
+CY Cyprus: h W; a1 2,1 ..OOO/OOOO./.....; a1 3,4 G.G; a2 2,2 ....OOOO/OOOOOOO./.OOOO; a2 4,5 GG..GG
+CZ Czechia: h W R; p B 0,0 18,12 0,24
+DK Denmark: h R; r W 11,0 15,24; r W 0,10 36,14
+EE Estonia: h B K W
+FI Finland: h W; r B 10,0 16,24; r B 0,9 36,15
+FR France: v B W R
+DE Germany: h K R Y
+GR Greece: h1 B W B W B W; h2 B W B W B W B W; a1 0,0 BWB/WWW/BWB; a2 0,0 BBWBB/BBWBB/WWWWW/BBWBB/BBWBB
+HU Hungary: h R W G
+IS Iceland: h B; a1 0,0 BBWRRWBBB/WWWRRWWWW/RRRRRRRRR/RRRRRRRRR/WWWRRWWWW/BBWRRWBBB; r2 W 8,0 18,24; r2 W 0,6 36,18; r2 R 11,0 15,24; r2 R 0,10 36,14
+IE Ireland: v G W O
+IT Italy: v G W R
+XK Kosovo: h B; a1 2,0 W.W.W; a1 3,2 .YY/YY./.Y.; a2 3,1 W.WW.W; a2 4,3 .YYY/YYY./.YY.
+LV Latvia: h E:2 W:1 E:2
+LI Liechtenstein: h B R; a1 1,1 Y.Y/YYY; a2 1,1 Y.Y.Y/YYYYY
+LT Lithuania: h Y G R
+LU Luxembourg: h R W C
+MT Malta: v W R; a1 0,0 .S./SSS/.S.; a2 0,0 .SS./SSSS/.SS.
+MD Moldova: v B Y R; a1 4,2 N/N; a2 5,3 NN/NN
+MC Monaco: h R W
+ME Montenegro: h Y; r R 4,4 32,20; d Y 18,12 4
+NL Netherlands: h R W B
+MK North Macedonia: h R; l Y 0,0 36,24 3; l Y 36,0 0,24 3; r Y 16,0 20,24; r Y 0,10 36,14; d R 18,12 6; d Y 18,12 4.5
+NO Norway: h R; a1 0,0 RRWBBWRRR/WWWBBWWWW/BBBBBBBBB/BBBBBBBBB/WWWBBWWWW/RRWBBWRRR; r2 W 8,0 18,24; r2 W 0,6 36,18; r2 B 11,0 15,24; r2 B 0,10 36,14
+PL Poland: h W R
+PT Portugal: v D:2 R:3; d Y 14,12 5; d W 14,12 2
+RO Romania: v B Y R
+RU Russia: h W B R
+SM San Marino: h W C; d Y 18,12 4
+RS Serbia: h R B W; a1 2,1 YY/RW/RR; a2 3,1 .YY/RRR/RWR/WRW
+SK Slovakia: h W B R; a1 1,1 RWR/WWW/RWR/.R.; a2 2,2 RWWR/WWWW/RWWR/.RR.
+SI Slovenia: h W B R; a1 1,1 BB/WB; a2 1,1 BBB/BWB/.B.
+ES Spain: h R:1 Y:2 R:1; a1 2,2 R/R; a2 3,3 RR/RR
+SE Sweden: h B; r Y 10,0 16,24; r Y 0,9 36,15
+CH Switzerland: w1 6; w2 8; h R; a1 0,0 ....../..WW../.WWWW./.WWWW./..WW..; a2 0,0 ......../...WW.../...WW.../.WWWWWW./.WWWWWW./...WW.../...WW...
+UA Ukraine: h B Y
+GB United Kingdom: h B; a1 0,0 RBBWRWBBR/WWRWRWRWW/RRRRRRRRR/RRRRRRRRR/WWRWRWRWW/RBBWRWBBR; a2 0,0 RWBBWRRWBBWR/BBRWWRRWWRBB/WWWWWRRWWWWW/RRRRRRRRRRRR/RRRRRRRRRRRR/WWWWWRRWWWWW/BBRWWRRWWRBB/RWBBWRRWBBWR
+VA Vatican City: w1 6; w2 8; v Y W; a1 3,2 S./.Y; a2 4,3 SS./.YS
+
+# ---- Americas ----
+AG Antigua and Barbuda: h R; p K 0,0 36,0 18,24; p C 7.5,10 28.5,10 18,24; p W 11,15 25,15 18,24; a1 3,1 YYY; a2 4,2 .YY./YYYY
+AR Argentina: h C W C; d Y 18,12 3
+BS Bahamas: h C Y C; p K 0,0 16,12 0,24
+BB Barbados: v B Y B; a1 3,1 K.K/KKK/.K./.K.; a2 4,2 K..K/KKKK/.KK./.KK.
+BZ Belize: h1 R B B B B R; h2 R B B B B B B R; d W 18,12 6; d G 18,12 3
+BO Bolivia: h R Y G
+BR Brazil: h G; p Y 3,12 18,2 33,12 18,22; d B 18,12 5
+CA Canada: v R:1 W:2 R:1; a1 3,1 .R./RRR/RRR/.R.; a2 3,1 ..RR../R.RR.R/RRRRRR/.RRRR./..RR..
+CL Chile: h W R; r B 0,0 12,12; a1 1,1 W; a2 1,1 WW/WW
+CO Colombia: h Y Y B R
+CR Costa Rica: h1 B W R R W B; h2 B W R R R R W B
+CU Cuba: h B W B W B; p R 0,0 18,12 0,24; a1 1,2 W/W; a2 1,3 WW/WW
+DM Dominica: h D; r Y 14,0 22,24; r Y 0,8 36,16; r K 16,0 20,24; r K 0,10 36,14; d R 18,12 6; a1 4,2 G/G; a2 5,3 GG/GG
+DO Dominican Republic: h B R; r R 18,0 36,12; r B 18,12 36,24; r W 15,0 21,24; r W 0,8 36,16; a1 4,2 G/G; a2 5,3 GG/GG
+EC Ecuador: h Y Y B R; d N 18,12 4
+SV El Salvador: h B W B; a1 4,2 Y/G; a2 5,3 YY/GG
+GD Grenada: h R; p Y 4,4 32,4 18,12; p Y 4,20 32,20 18,12; p G 4,4 18,12 4,20; p G 32,4 18,12 32,20; d R 18,12 4; a1 4,2 Y; a2 5,3 YY
+GT Guatemala: v C W C; a1 4,2 G/G; a2 5,3 GG/GG
+GY Guyana: h D; p W 0,0 36,12 0,24; p Y 0,2 33,12 0,22; p K 0,0 19,12 0,24; p R 0,2 15,12 0,22
+HT Haiti: h B R; r W 12,8 24,16; a1 4,2 G/G; a2 5,3 GG/GG
+HN Honduras: h C W C; a1 2,2 C.C.C/.C.C.; a2 3,3 C.CC.C/..CC..
+JM Jamaica: h G; p K 0,0 16,12 0,24; p K 36,0 20,12 36,24; l Y 0,0 36,24 4; l Y 36,0 0,24 4
+MX Mexico: v G W R; a1 4,2 N/G; a2 5,3 NN/GG
+NI Nicaragua: h C W C; a1 4,2 Y/G; a2 5,3 YY/GG
+PA Panama: h W; r R 18,0 36,12; r B 0,12 18,24; a1 2,1 B; a1 6,4 R; a2 2,1 BB/BB; a2 8,5 RR/RR
+PY Paraguay: h R W B; d Y 18,12 3
+PE Peru: v R W R
+KN Saint Kitts and Nevis: h G; p R 36,0 36,24 0,24; l Y 0,24 36,0 10; l K 0,24 36,0 6; a1 2,3 W; a1 6,1 W; a2 3,5 W; a2 8,2 W
+LC Saint Lucia: h C; p W 18,3 29,21 7,21; p K 18,7 27,21 9,21; p Y 18,13 29,21 7,21
+VC Saint Vincent and the Grenadines: v B:1 Y:2 G:1; a1 3,2 G.G/.G.; a2 4,3 G..G/.GG.
+SR Suriname: h1 G W R R W G; h2 G G W R R W G G; a1 4,2 Y/Y; a2 5,3 YY/YY
+TT Trinidad and Tobago: h R; l W 3,0 33,24 10; l K 3,0 33,24 5
+US United States: h1 R W R W R W; h2 R W R W R W R W; a1 0,0 BWBB/BBWB/BWBB; a2 0,0 BWBWBB/BBBBBB/BWBWBB/BBBBBB
+UY Uruguay: h1 W B W B W B; h2 W B W B W B W B; r W 0,0 16,12; d Y 8,6 4
+VE Venezuela: h Y B R; a1 2,2 .WWW./W...W; a2 3,3 .WWWW./W....W
+
+# ---- Africa ----
+DZ Algeria: v G W; a1 3,1 .RR/R../R.R/.RR; a2 4,2 .RR./R.../R.RR/.RR.
+AO Angola: h R K; a1 3,1 .Y./..Y/.YY/Y..; a2 4,2 .YY./...Y/.Y.Y/.YY.
+BJ Benin: h Y R; r G 0,0 14,24
+BW Botswana: h1 C W K K W C; h2 C C W K K W C C
+BF Burkina Faso: h R G; a1 4,2 Y/Y; a2 5,3 YY/YY
+BI Burundi: h R; p G 0,0 18,12 0,24; p G 36,0 18,12 36,24; l W 0,0 36,24 4; l W 36,0 0,24 4; d W 18,12 5; a1 4,2 R/R; a2 5,3 RR/RR
+CV Cabo Verde: h1 B B B W R W; h2 B B B B W R W B; a1 2,2 .Y./Y.Y/.Y.; a2 3,3 .YY./Y..Y/.YY.
+CM Cameroon: v G R Y; a1 4,2 Y/Y; a2 5,3 YY/YY
+CF Central African Republic: h B W G Y; r R 15,0 21,24; a1 1,0 Y; a2 1,0 YY/YY
+TD Chad: v B Y R
+KM Comoros: h Y W R B; p G 0,0 18,12 0,24; a1 1,2 W/W; a2 1,3 .W/W./.W
+CG Congo: h Y; p G 0,0 24,0 0,24; p R 36,0 36,24 12,24
+CD DR Congo: h C; l Y 0,24 36,0 9; l R 0,24 36,0 5; a1 1,1 Y; a2 1,0 .Y./YYY/.Y.
+CI Ivory Coast: v O W G
+DJ Djibouti: h C G; p W 0,0 18,12 0,24; a1 1,2 R/R; a2 1,3 RR/RR
+EG Egypt: h R W K; a1 4,2 Y/Y; a2 5,3 YY/YY
+GQ Equatorial Guinea: h G W R; p B 0,0 9,12 0,24; a1 4,2 N/G; a2 5,3 NN/GG
+ER Eritrea: h G C; p R 0,0 36,12 0,24; d Y 9,12 4
+SZ Eswatini: h1 B Y R R Y B; h2 B Y R R R R Y B; a1 2,2 NNKWW/.NKW; a2 3,3 NNKWWW/.NKWW.
+ET Ethiopia: h G Y R; d B 18,12 6; a1 4,2 Y/Y; a2 5,3 YY/YY
+GA Gabon: h G Y B
+GM Gambia: h1 R W B B W G; h2 R R W B B W G G
+GH Ghana: h R Y G; a1 4,2 K/K; a2 5,3 KK/KK
+GN Guinea: v R Y G
+GW Guinea-Bissau: h Y G; r R 0,0 12,24; a1 1,2 K/K; a2 1,3 KK/KK
+KE Kenya: h1 K W R R W G; h2 K K W R R W G G; a1 4,1 W/N/N/W; a2 5,2 WW/NN/NN/WW
+LS Lesotho: h B:3 W:4 G:3; a1 3,2 .K./KKK; a2 4,3 .KK./KKKK
+LR Liberia: h1 R W R W R W; h2 R W R W R W R W; r B 0,0 14,12; a1 1,1 W; a2 1,0 .W./WWW/W.W
+LY Libya: h R:1 K:2 G:1; a1 3,2 WW.W/WW..; a2 4,3 .WW.W/.WW..
+MG Madagascar: h R G; r W 0,0 12,24
+MW Malawi: h K R G; a1 3,0 .R./RRR; a2 4,0 .RR./RRRR
+ML Mali: v G Y R
+MR Mauritania: h D; r R 0,0 36,4; r R 0,20 36,24; a1 3,2 Y.Y/.Y.; a2 3,3 Y....Y/.YYYY.
+MU Mauritius: h R B Y G
+MA Morocco: h R; a1 3,1 .G./GGG/.G./G.G; a2 4,2 .GG./GGGG/.GG./G..G
+MZ Mozambique: h1 G W K K W Y; h2 G G W K K W Y Y; p R 0,0 18,12 0,24; a1 1,2 Y/Y; a2 1,3 YY/YY
+NA Namibia: h B; p G 36,0 36,24 0,24; l W 0,24 36,0 10; l R 0,24 36,0 6; d Y 7,6 4
+NE Niger: h O W G; d O 18,12 3.5
+NG Nigeria: v G W G
+RW Rwanda: h C:2 Y:1 G:1; a1 6,1 Y; a2 8,1 YY/YY
+ST Sao Tome and Principe: h G:2 Y:3 G:2; p R 0,0 12,12 0,24; a1 4,2 K..K; a2 6,3 K..K
+SN Senegal: v G Y R; a1 4,2 G/G; a2 5,3 GG/GG
+SC Seychelles: h B; p Y 0,24 12,0 24,0; p R 0,24 24,0 36,0 36,8; p W 0,24 36,8 36,16; p G 0,24 36,16 36,24
+SL Sierra Leone: h G W B
+SO Somalia: h C; a1 3,1 .W./WWW/.W./W.W; a2 4,2 .WW./WWWW/.WW./W..W
+ZA South Africa: h R; a1 0,0 GWRRRRRRR/YGWRRRRRR/KYGGGGGGG/KYGGGGGGG/YGWBBBBBB/GWBBBBBBB; a2 0,0 GWRRRRRRRRRR/WGWRRRRRRRRR/YWGWWWWWWWWW/KYWGGGGGGGGG/KYWGGGGGGGGG/YWGWWWWWWWWW/WGWBBBBBBBBB/GWBBBBBBBBBB
+SS South Sudan: h1 K W R R W G; h2 K K W R R W G G; p B 0,0 18,12 0,24; a1 1,2 Y/Y; a2 1,3 YY/YY
+SD Sudan: h R W K; p G 0,0 14,12 0,24
+TZ Tanzania: h G; p B 36,0 36,24 0,24; l Y 0,24 36,0 12; l K 0,24 36,0 7
+TG Togo: h G Y G Y G; r R 0,0 14,14; a1 1,1 W; a2 1,1 .W./WWW/W.W
+TN Tunisia: h R; d W 18,12 8; a1 3,1 .RR/R../R../.RR; a2 4,2 .RR./R..R/R.../.RR.
+UG Uganda: h K Y R K Y R; d W 18,12 5; a1 4,2 R/K; a2 5,3 RR/KK
+ZM Zambia: h D; r R 20,9 25,24; r K 25,9 30,24; r O 30,9 36,24; a1 6,1 OOO; a2 8,1 .OO./OOOO
+ZW Zimbabwe: h1 G Y R K Y G; h2 G Y R K K R Y G; p W 0,0 16,12 0,24; a1 1,2 Y/R; a2 1,3 YY/RR
+
+# ---- Asia ----
+AF Afghanistan: v K R G; d W 18,12 4
+AM Armenia: h R B O
+AZ Azerbaijan: h C R G; a1 3,2 WW.W/WW..; a2 4,3 .WW.W/.WW..
+BH Bahrain: h R; p W 0,0 11,0 17,2.4 11,4.8 17,7.2 11,9.6 17,12 11,14.4 17,16.8 11,19.2 17,21.6 11,24 0,24
+BD Bangladesh: h D; d R 16,12 7
+BT Bhutan: h Y; p O 36,0 36,24 0,24; l W 7,19 29,5 4
+BN Brunei: h Y; p W 0,3 36,13 36,18 0,8; p K 0,8 36,18 36,22 0,13; d R 18,12 4
+KH Cambodia: h B:1 R:2 B:1; a1 2,2 .W.W./WWWWW; a2 3,2 ..WW../W.WW.W/WWWWWW/WWWWWW
+CN China: h R; a1 1,0 .Y./YYY/Y.Y; a1 5,0 Y/.Y/../.Y/Y; a2 1,1 .Y./YYY/.Y./Y.Y; a2 6,0 Y/.Y/../.Y/Y
+GE Georgia: h W; r R 16,0 20,24; r R 0,8 36,16; a1 1,0 R; a1 7,0 R; a1 1,5 R; a1 7,5 R; a2 2,1 R; a2 9,1 R; a2 2,6 R; a2 9,6 R
+IN India: h O W G; d B 18,12 3.5
+ID Indonesia: h R W
+IR Iran: h G W R; a1 4,2 R/R; a2 5,3 RR/RR
+IQ Iraq: h R W K; a1 2,2 G.G.G; a2 3,3 G.GG.G/G.GG.G
+IL Israel: h1 W B W W B W; h2 W B W W W W B W; a1 3,2 BBB/.B.; a2 4,2 .BB./BBBB/BBBB/.BB.
+JP Japan: h W; d R 18,12 7
+JO Jordan: h K W G; p R 0,0 18,12 0,24; a1 1,2 W/W; a2 1,3 WW/WW
+KZ Kazakhstan: h C; d Y 19,10 6; l Y 10,19 28,19 3; r Y 0,0 4,24
+KW Kuwait: h G W R; p K 0,0 10,8 10,16 0,24
+KG Kyrgyzstan: h R; d Y 18,12 7; d R 18,12 2.5
+LA Laos: h R:1 B:2 R:1; d W 18,12 5
+LB Lebanon: h R:1 W:2 R:1; a1 3,1 .G./GGG/GGG/.G.; a2 4,2 .GG./GGGG/GGGG/.GG.
+MY Malaysia: h1 R W R W R W; h2 R W R W R W R W; r B 0,0 18,12; a1 1,0 YY./Y.Y/YY.; a2 1,0 .YY./Y..Y/Y.../.YY.
+MV Maldives: h R; r G 6,5 30,19; a1 3,2 .W/W./.W; a2 4,2 .WW/W../W../.WW
+MN Mongolia: v R B R; a1 1,1 Y/Y/Y/Y; a2 1,1 .Y./YYY/.Y./YYY/.Y./YYY
+MM Myanmar: h Y G R; a1 2,1 ..W../WWWWW/.WWW./.W.W.; a2 3,1 ..WW../..WW../WWWWWW/.WWWW./.WWWW./WW..WW
+NP Nepal: a1 0,0 B..../BRB../BRWRB/BRRB./BRWRB/BBBBB; a2 0,0 B....../BRB..../BRRRB../BRWRRRB/BRRRBBB/BRWRB../BRRRRB./BBBBBBB
+KP North Korea: h1 B W R R W B; h2 B W R R R R W B; a1 2,2 WRW/.W.; a2 3,2 .WW./WRRW/WRRW/.WW.
+OM Oman: h W R G; r R 0,0 10,24; a1 0,0 W; a2 1,1 WW/WW
+PK Pakistan: h D; r W 0,0 9,24; a1 4,1 .W./W.W/W../.WW; a2 5,2 .WW.W/W..../W..W./.WW..
+PS Palestine: h K W G; p R 0,0 18,12 0,24
+PH Philippines: h B R; p W 0,0 18,12 0,24; a1 1,2 Y/Y; a2 1,3 YY/YY
+QA Qatar: h E; p W 0,0 10,0 15,2 10,4 15,6 10,8 15,10 10,12 15,14 10,16 15,18 10,20 15,22 10,24 0,24
+SA Saudi Arabia: h D; a1 2,1 WWWWW/W.W.W/...../WWWWW; a2 2,2 WWWWWWWW/W.WW.W.W/......../.WWWWWWW
+SG Singapore: h R W; a1 1,0 .WW/W.W/.WW; a2 1,0 .WW./W..W/W.../.WW.
+KR South Korea: h W; a1 3,1 .R./RRR/BBB/.B.; a1 1,0 K; a1 7,0 K; a1 1,5 K; a1 7,5 K; a2 4,2 .RR./RRRR/BBBB/.BB.; a2 1,0 .K/K; a2 9,0 K./.K; a2 1,6 K/.K; a2 9,6 .K/K
+LK Sri Lanka: h Y; r G 3,3 9,21; r O 9,3 13,21; r E 16,3 33,21; a1 5,2 .Y/YY; a2 7,3 .YY/YY./Y.Y
+SY Syria: h G W K; a1 2,2 R.R.R; a2 2,3 R..RR..R
+TW Taiwan: h R; r B 0,0 18,12; a1 1,0 .W./WWW/.W.; a2 1,0 .WW./WWWW/WWWW/.WW.
+TJ Tajikistan: h R:2 W:3 G:2; a1 4,2 Y; a2 5,3 YY
+TH Thailand: h R W B B W R
+TL Timor-Leste: h R; p Y 0,0 22,12 0,24; p K 0,0 14,12 0,24; a1 1,2 W/W; a2 1,3 WW/WW
+TR Turkey: h R; a1 2,1 .WW../W..../W...W/.WW..; a2 2,1 .WWW..../WW....../WW....W./WW...WWW/WW....W./.WWW....
+TM Turkmenistan: h G; r E 6,0 12,24; a1 4,1 WW/W.; a2 5,1 .WW/W../.W.
+AE United Arab Emirates: h G W K; r R 0,0 9,24
+UZ Uzbekistan: h1 C C W W G G; h2 C C R W W R G G; a1 1,0 WW.W/W; a2 1,0 .W.W/W.../.W.W
+VN Vietnam: h R; a1 3,1 .Y./YYY/.Y./Y.Y; a2 3,1 ..YY../YYYYYY/.YYYY./.YYYY./YY..YY
+YE Yemen: h R W K
+
+# ---- Oceania ----
+AU Australia: h B; a1 0,0 BWRWB/RRRRR/BWRWB; a1 2,4 W; a1 7,0 W; a1 6,2 W; a1 8,2 W; a1 7,4 W; a2 0,0 BWRRWB/RRRRRR/RRRRRR/BWRRWB; a2 2,6 W; a2 9,1 W; a2 8,3 W; a2 10,3 W; a2 9,6 W
+FJ Fiji: h C; a1 0,0 BWRWB/RRRRR/BWRWB; a1 5,2 WWW/WRW/.W.; a2 0,0 BWRRWB/RRRRRR/RRRRRR/BWRRWB; a2 7,3 WWWW/WRRW/WRRW/.WW.
+KI Kiribati: h R; d Y 18,13 7; r1 B 0,12 36,24; r2 B 0,12 36,24; r W 0,16 36,19; a1 3,0 YYY; a2 4,1 YYYY
+MH Marshall Islands: h B; p O 0,23 36,0 36,8; p W 0,24 36,8 36,14; a1 2,1 W; a2 2,1 .W./WWW/.W.
+FM Micronesia: h C; a1 4,1 W; a1 2,3 W; a1 6,3 W; a1 4,4 W; a2 5,1 WW; a2 3,3 W/W; a2 8,3 W/W; a2 5,6 WW
+NR Nauru: h1 B B B Y B B; h2 B B B B Y B B B; a1 2,4 W; a2 3,5 WW/WW
+NZ New Zealand: h B; a1 0,0 BWRWB/RRRRR/BWRWB; a1 7,0 R; a1 6,2 R; a1 8,2 R; a1 7,4 R; a2 0,0 BWRRWB/RRRRRR/RRRRRR/BWRRWB; a2 9,1 R; a2 8,3 R; a2 10,3 R; a2 9,6 R
+PW Palau: h C; d Y 16,12 7
+PG Papua New Guinea: h R; p K 0,0 36,24 0,24; a1 5,1 Y.Y/.Y.; a1 1,3 W; a1 2,4 W; a2 7,1 Y..Y/.YY./..Y.; a2 2,4 W; a2 1,6 W; a2 3,6 W
+WS Samoa: h R; r B 0,0 18,12; a1 1,0 .W./W.W/.W.; a2 1,0 ..W./.W.W/..../..W.
+SB Solomon Islands: h B; p G 36,0 36,24 0,24; l Y 0,24 36,0 4; a1 0,0 W.W/.W./W.W; a2 1,0 W.W/.W./W.W
+TO Tonga: h R; r W 0,0 18,12; a1 1,0 .R./RRR/.R.; a2 0,0 ..RR../RRRRRR/RRRRRR/..RR..
+TV Tuvalu: h C; a1 0,0 BWRWB/RRRRR/BWRWB; a1 7,1 Y; a1 5,3 Y; a1 7,3 Y; a1 6,5 Y; a2 0,0 BWRRWB/RRRRRR/RRRRRR/BWRRWB; a2 9,2 Y; a2 7,4 Y; a2 10,4 Y; a2 8,6 Y
+VU Vanuatu: h R G; p Y 0,0 19,10 36,10 36,14 19,14 0,24; p K 0,3 14,12 0,21

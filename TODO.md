@@ -16,8 +16,6 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 
 ## GFX related
 - [ ] add negative chars to the font, eg. 🅽
-- [ ] [emojis](https://unicode.org/emoji/charts/full-emoji-list.html) support
-- [ ] emoji graphens support, eg. country flags
 - [ ] clip on text buffer
 - [ ] rainbow effect on screen, option to limit it on a clipped area
 
@@ -33,6 +31,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [GFX] [Feature] Colour emoji in tournament names (`BCP_FEATURE_EMOJI`; TC001, TC002, AWTRIX NG): the emoji found in the names of BCP tournaments, a basic set and the flags of the countries; docs/emoji.md
 - [x] [TC002] Colours checked on the TC002 panel and higher-resolution fonts: own F7x12 and F4x6Text; all colours kept as on the TC001 except the alert amber
 - [x] [TC002] Battery reading in the stock version with the MCU firmware installed by AWTRIX NG works (`bcpd` log on our unit, 2026-12-13: 86 %); thresholds not re-checked with that firmware
 - [x] [Config] [WiFi] [Feature] Checkbox "Connect to unknown open WiFi networks" (TC001), default off: the clock connects only to stored networks

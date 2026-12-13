@@ -82,7 +82,7 @@ target_link_libraries(adafruit_gfx PUBLIC arduino)
 file(GLOB GFX_SOURCES ${REPO_ROOT}/lib/gfx/*.cpp)
 add_library(gfx STATIC ${GFX_SOURCES})
 target_include_directories(gfx PUBLIC ${REPO_ROOT}/lib/gfx)
-target_link_libraries(gfx PUBLIC adafruit_gfx)
+target_link_libraries(gfx PUBLIC adafruit_gfx core features)
 
 # Build features of the TC002 (lib/features): the three modes of the TC001; WiFi belongs to the display firmware,
 # BCP_FEATURE_WIFIMGR=1 (required by the BCP mode) is served by the stand-in arduino/wifimgr.h. The connection
@@ -92,7 +92,7 @@ add_library(features INTERFACE)
 target_include_directories(features INTERFACE ${REPO_ROOT}/lib/features ${REPO_ROOT}/lib/devlog)
 target_compile_definitions(features INTERFACE
     BCP_FEATURE_WIFIMGR=1 BCP_FEATURE_MDNS=0 BCP_FEATURE_BATTERY=0 BCP_FEATURE_CONNECTION_MONITOR=1
-    BCP_FEATURE_BRIGHTNESS=0 BCP_MODE_BCP=1 BCP_MODE_OFFLINE=1 BCP_MODE_CHESS=1)
+    BCP_FEATURE_BRIGHTNESS=0 BCP_FEATURE_EMOJI=1 BCP_MODE_BCP=1 BCP_MODE_OFFLINE=1 BCP_MODE_CHESS=1)
 
 add_library(webui STATIC ${REPO_ROOT}/lib/webui/webui.cpp)
 target_include_directories(webui PUBLIC ${REPO_ROOT}/lib/webui)

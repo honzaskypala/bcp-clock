@@ -81,6 +81,7 @@ and [Configuration](#ulanzi-tc002-awtrix-ng-3).
 - **Event name and round number** when no timer is running.
 - **UTF-8 text** on the display, including Latin Extended-A and Cyrillic, so event names with
   diacritics are shown correctly.
+- **Emoji** in event names drawn in colour, including the flags of the countries.
 - **Web configuration page** served by the clock itself, usable from a phone.
 - **Modes**: BCP mode, an offline countdown and a chess clock; the clock returns to the last mode after a restart.
 - **Acoustic signals** at the thresholds, **low battery** and **connection** warnings.

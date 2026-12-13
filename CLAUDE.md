@@ -75,7 +75,7 @@ as a library; headers are included as `<name.h>`. The TC001 application is `devi
 | `lib/modes/offlinemode.*` | Offline mode: `ManualTimer` (`lib/core/manualtimer`) controlled by the buttons, state in NVS |
 | `lib/modes/chessmode.*` | Chess clock: `ChessClock` (`lib/core/chessclock`), two players, state in NVS |
 | `devices/tc001/src/devconsole.*` | Serial command console, dev build only |
-| `tools/` | Host-side dev helpers (`devmon.py`, `devcmd.sh`, `bcp_contract.py`, `build_release.sh`, `build_configs.sh`, `tc002_build_boot.sh`, `tc002_build_res.sh`, `tc002_build_installer.sh`, `tc002_deploy.sh`, `tc002_fontgen.py`, `tc002_awtrix_test.py`, `git-hooks/pre-commit`) |
+| `tools/` | Host-side dev helpers (`devmon.py`, `devcmd.sh`, `bcp_contract.py`, `build_release.sh`, `build_configs.sh`, `tc002_build_boot.sh`, `tc002_build_res.sh`, `tc002_build_installer.sh`, `tc002_deploy.sh`, `tc002_fontgen.py`, `emoji_fontgen.py`, `tc002_awtrix_test.py`, `git-hooks/pre-commit`) |
 | `tools/tc002-installer/` | TC002 installer (Go, own adb client, squashfs reader/writer, `update.img` packer); see `docs/tc002.md` "Installer" |
 | `devices/tc002/` | TC002 code (not PlatformIO): `bootstrap/` = startup library for the `res` image, `daemon/` = `bcpd` (`tc002hw.*` = its `Hw`, `main.cpp` = mode framework), `fonts/` = font drawings, `arduino/` = Arduino shim, `cmake/` = zig ARMv7 toolchain, `awtrix/` = the app for AWTRIX NG (Berry; keep it in step with `lib/core` and `daemon/screen.cpp`) (see `docs/tc002.md`) |
 | `configs/` | Build configurations (`tc001.ini` = release, `tc001-minimal.ini`, `tc001-offline.ini`): envs and feature switches |
@@ -90,7 +90,7 @@ as a library; headers are included as `<name.h>`. The TC001 application is `devi
 | `lib/devlog/` | `DEV_LOG` debug macro, dev build only |
 | `lib/features/` | `buildfeatures.h`: feature switch checks and dependencies |
 | `lib/webui/` | Shared look of the web pages (template, CSS, `escapeHtml`) |
-| `lib/gfx/` | Adafruit_GFX helpers: `ScrollingText`, `ProgressIndicator`, `UTF8canvas16`, fonts |
+| `lib/gfx/` | Adafruit_GFX helpers: `ScrollingText`, `ProgressIndicator`, `UTF8canvas16`, fonts, colour emoji (`docs/emoji.md`) |
 
 ## Key invariants
 
@@ -126,6 +126,7 @@ Read only when the task touches the topic.
 | Document | Content |
 |---|---|
 | `docs/features.md` | Build features and configurations: list, dependencies, adding a feature or a configuration |
+| `docs/emoji.md` | Emoji of tournament names: what is drawn, fonts, drawings and their generator |
 | `docs/architecture.md` | Execution contexts, display state machine, buttons, buzzer, startup flow, NVS storage, time |
 | `docs/dev-build.md` | Dev build, serial console commands, devmon/devcmd, tests, pre-commit hook, troubleshooting, release |
 | `docs/bcp-api.md` | BCP endpoints, response quirks, parsing |

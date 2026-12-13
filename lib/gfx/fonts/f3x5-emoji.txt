@@ -1,0 +1,850 @@
+# Colour emoji for F3x5 (TC001): 7 rows
+# One emoji: a line '@ <code points in hex> <name>', then its rows. Flags: flags.txt.
+# Pixels: . transparent, Y yellow, O orange, R red, E maroon, P pink, M magenta, B blue, C light blue,
+# G green, D dark green, N brown, W white, S grey, K dim grey (black), T text colour
+
+@ 1F600 grinning face
+..YYY..
+.YYYYY.
+YYKYKYY
+YYYYYYY
+YKKKKKY
+.YWWWY.
+..YYY..
+
+@ 1F642 slightly smiling face
+..YYY..
+.YYYYY.
+YYKYKYY
+YYYYYYY
+YKYYYKY
+.YKKKY.
+..YYY..
+
+@ 1F601 beaming face
+..YYY..
+.YYYYY.
+YKKYKKY
+YYYYYYY
+YWWWWWY
+.YWWWY.
+..YYY..
+
+@ 1F602 face with tears of joy
+..YYY..
+.YYYYY.
+YKKYKKY
+YYYYYYY
+CKKKKKC
+CYWWWYC
+..YYY..
+
+@ 1F609 winking face
+..YYY..
+.YYYYY.
+YYKYYYY
+YYYYKKY
+YKYYYKY
+.YKKKY.
+..YYY..
+
+@ 1F60A smiling face with smiling eyes
+..YYY..
+.YYYYY.
+YKYYYKY
+KYKYKYK
+PYKKKYP
+.YYYYY.
+..YYY..
+
+@ 1F60D smiling face with heart eyes
+..YYY..
+.YYYYY.
+RYRYRYR
+YRYYYRY
+YKKKKKY
+.YKKKY.
+..YYY..
+
+@ 1F618 face blowing a kiss
+..YYY..
+.YYYYY.
+YYKYYYY
+YYYYKKY
+YYYKYRY
+.YYYRRR
+..YYY..
+
+@ 1F60E smiling face with sunglasses
+..YYY..
+.YYYYY.
+KKKKKKK
+YKKYKKY
+YKYYYKY
+.YKKKY.
+..YYY..
+
+@ 1F61C winking face with tongue
+..YYY..
+.YYYYY.
+YYKYYYY
+YYYYKKY
+YKKKKKY
+.YYPPY.
+..YYY..
+
+@ 1F61B face with tongue
+..YYY..
+.YYYYY.
+YYKYKYY
+YYYYYYY
+YKKKKKY
+.YPPPY.
+..YYY..
+
+@ 1F62E face with open mouth
+..YYY..
+.YYYYY.
+YYKYKYY
+YYYYYYY
+YYKKKYY
+.YKKKY.
+..YYY..
+
+@ 1F610 neutral face
+..YYY..
+.YYYYY.
+YYKYKYY
+YYYYYYY
+YKKKKKY
+.YYYYY.
+..YYY..
+
+@ 1F641 slightly frowning face
+..YYY..
+.YYYYY.
+YYKYKYY
+YYYYYYY
+YYKKKYY
+.KYYYK.
+..YYY..
+
+@ 1F622 crying face
+..YYY..
+.YYYYY.
+YKKYKKY
+YCYYYYY
+YCKKKYY
+.KYYYK.
+..YYY..
+
+@ 1F62D loudly crying face
+..YYY..
+.YYYYY.
+YKKYKKY
+YCYYYCY
+YCKKKCY
+.CKKKC.
+..YYY..
+
+@ 1F621 enraged face
+..RRR..
+.RRRRR.
+KKRRRKK
+RRKRKRR
+RRRRRRR
+.RKKKR.
+..RRR..
+
+@ 1F608 smiling face with horns
+M.....M
+MMMMMMM
+MKMMMKM
+MMKMKMM
+MKMMMKM
+.MKKKM.
+..MMM..
+
+@ 1F914 thinking face
+..YYY..
+.YYYYY.
+YKKYYYY
+YYKYKKY
+YYYKKYY
+.WWYYY.
+WWWYY..
+
+@ 1F634 sleeping face
+..YYWWW
+.YYYYW.
+YYYYWWW
+KKYYKKY
+YYYYYYY
+.YYKYY.
+..YYY..
+
+@ 1F631 face screaming in fear
+..CCC..
+.CCCCC.
+YWKYKWY
+YYYYYYY
+YYKKKYY
+NYKKKYN
+NNYYYNN
+
+@ 1F973 partying face
+....BM.
+..YBBB.
+.YBMBYY
+YKYYYKY
+YYYYYYY
+.YYKYRR
+..YYY..
+
+@ 1F920 cowboy hat face
+..NNN..
+N.NNN.N
+NNNNNNN
+YKYYYKY
+YKYYYKY
+.YKKKY.
+..YYY..
+
+@ 1F31E sun with face
+O..O..O
+.YYYYY.
+.YKYKY.
+OYYYYYO
+.YKKKY.
+.YYYYY.
+O..O..O
+
+@ 1F31B first quarter moon face
+..YYY..
+...YYY.
+...YKYY
+....YYY
+...YKYY
+...YYY.
+..YYY..
+
+@ 1F44D thumbs up
+...Y...
+..YY...
+..YY...
+BYYYYYY
+BYYYYYY
+BYYYYY.
+BYYYY..
+
+@ 1F44E thumbs down
+BYYYY..
+BYYYYY.
+BYYYYYY
+BYYYYYY
+..YY...
+..YY...
+...Y...
+
+@ 1F44F clapping hands
+W.W.W..
+...YY..
+.Y.YYY.
+.YYYYYY
+..YYYYY
+...YYYB
+....YBB
+
+@ 1F4AA flexed biceps
+.YY....
+.YYY...
+..YY...
+..YY.YY
+.YYYYYY
+YYYYYYY
+YYYYY..
+
+@ 1F64F folded hands
+...Y...
+..YOY..
+..YOY..
+.YYOYY.
+.YYOYY.
+.BBOBB.
+BB.O.BB
+
+@ 1F919 call me hand
+......Y
+.....YY
+Y.YYYY.
+YYYYYY.
+.YYYYY.
+.YYYY..
+..BBB..
+
+@ 2705 check mark button
+GGGGGGG
+GGGGGWG
+GGGGWWG
+GWGWWGG
+GWWWGGG
+GGWGGGG
+GGGGGGG
+
+@ 274C cross mark
+R.....R
+RR...RR
+.RR.RR.
+..RRR..
+.RR.RR.
+RR...RR
+R.....R
+
+@ 26A0 warning sign
+...Y...
+..YYY..
+..YKY..
+.YYKYY.
+.YYYYY.
+YYYKYYY
+YYYYYYY
+
+@ 2753 red question mark
+.RRR.
+R...R
+....R
+...R.
+..R..
+.....
+..R..
+
+@ 2757 red exclamation mark
+RR
+RR
+RR
+RR
+RR
+..
+RR
+
+@ 1F4AF hundred points
+R.RRR.RRR
+R.R.R.R.R
+R.R.R.R.R
+R.R.R.R.R
+R.RRR.RRR
+.........
+RRRRRRRRR
+
+@ 2764 red heart
+.RR.RR.
+RRRRRRR
+RRRRRRR
+RRRRRRR
+.RRRRR.
+..RRR..
+...R...
+
+@ 1F498 heart with arrow
+.RR.RRW
+RRRRRWR
+RRRRWRR
+RRRWRRR
+.RWRRR.
+.WRRR..
+W..R...
+
+@ 2122 trade mark sign
+TTT.T.T
+.T..TTT
+.T..T.T
+.T..T.T
+.......
+.......
+.......
+
+@ 1F171 B button (blood type)
+RRRRRRR
+RWWWRRR
+RWRRWRR
+RWWWRRR
+RWRRWRR
+RWWWRRR
+RRRRRRR
+
+@ 1F17D negative squared letter N
+TTTTTTT
+T.TTT.T
+T..TT.T
+T.T.T.T
+T.TT..T
+T.TTT.T
+TTTTTTT
+
+@ 2B50 star
+...Y...
+...Y...
+YYYYYYY
+.YYYYY.
+..YYY..
+.YY.YY.
+.Y...Y.
+
+@ 2728 sparkles
+..Y....
+.YYY...
+YYYYY..
+.YYY.Y.
+..Y.YYY
+.....Y.
+..Y....
+
+@ 1F4A5 collision
+R..O..R
+.ROOOR.
+.OYYYO.
+OOYWYOO
+.OYYYO.
+.ROOOR.
+R..O..R
+
+@ 1F4A2 anger symbol
+..R.R..
+..R.R..
+RR...RR
+.......
+RR...RR
+..R.R..
+..R.R..
+
+@ 2622 radioactive sign
+..YYY..
+.KKYKK.
+YKKYKKY
+YYYKYYY
+YYYYYYY
+.YKKKY.
+..KKK..
+
+@ 26A1 high voltage
+....YY.
+...YY..
+..YY...
+.YYYYY.
+...YY..
+..YY...
+.Y.....
+
+@ 2744 snowflake
+C..C..C
+.C.C.C.
+..CCC..
+CCCWCCC
+..CCC..
+.C.C.C.
+C..C..C
+
+@ 1F3B5 musical note
+...WWW.
+...WWWW
+...W..W
+...W...
+.WWW...
+WWWW...
+.WW....
+
+@ 1F3AF direct hit
+.RRRRR.
+RWWWWWR
+RWRRRWR
+RWRBRWR
+RWRRRWR
+RWWWWWR
+.RRRRR.
+
+@ 1F525 fire
+...R...
+..RR...
+..RRR.R
+.RRORRR
+RROOORR
+RROYORR
+.RYYYR.
+
+@ 2694 crossed swords
+W.....W
+.W...W.
+..W.W..
+...W...
+..W.W..
+NNW.WNN
+.N...N.
+
+@ 1F480 skull
+.WWWWW.
+WWWWWWW
+WKKWKKW
+WKKWKKW
+WWWKWWW
+.WWWWW.
+.W.W.W.
+
+@ 2620 skull and crossbones
+.WWWWW.
+WKKWKKW
+WWWKWWW
+.WWWWW.
+W.W.W.W
+..WWW..
+WW...WW
+
+@ 1F3F4 2620 pirate flag
+NKKKKKK
+NKWWWKK
+NKKWKKK
+NKWKWKK
+NKKKKKK
+N......
+N......
+
+@ 1F3C6 trophy
+YYYYYYY
+Y.YYY.Y
+.YYYYY.
+..YYY..
+...Y...
+..YYY..
+.NNNNN.
+
+@ 1F3AB ticket
+.......
+OOOOOOO
+OWOWWOO
+.OOOOO.
+OWOWWOO
+OOOOOOO
+.......
+
+@ 1F451 crown
+.......
+Y..Y..Y
+YY.Y.YY
+YYYYYYY
+YRYBYRY
+YYYYYYY
+.......
+
+@ 1F3B2 game die
+WWWWWWW
+WKWWWKW
+WWWWWWW
+WWWKWWW
+WWWWWWW
+WKWWWKW
+WWWWWWW
+
+@ 1F384 christmas tree
+...Y...
+..GGG..
+.GRGGG.
+..GGBG.
+.GGGGG.
+GBGGRGG
+...N...
+
+@ 1F0CF joker card
+WWWWWWW
+WRWWWRW
+WWRWRWW
+WRRRRRW
+WWPPPWW
+WWKPKWW
+WWWWWWW
+
+@ 1F389 party popper
+R..B..Y
+..Y..G.
+....R..
+.OY...B
+.YOY.G.
+YOYO...
+OY.....
+
+@ 1F37B clinking beer mugs
+WW...WW
+WWW.WWW
+YYWNWYY
+NYWNWYN
+YYY.YYY
+YYY.YYY
+.......
+
+@ 1F383 jack-o-lantern
+...G...
+.OOOOO.
+OKOOOKO
+OOOKOOO
+OKOKOKO
+OKKKKKO
+.OOOOO.
+
+@ 1F969 cut of meat
+.RRRR..
+RRWWRR.
+RWNNWRR
+RRWWRRR
+.RRRRRR
+..RRRRR
+...RRR.
+
+@ 1FA78 drop of blood
+...R...
+..RRR..
+.RRRRR.
+RRWRRRR
+RWRRRRR
+RRRRRRR
+.RRRRR.
+
+@ 1F56F candle
+...Y...
+..YOY..
+...K...
+..WWW..
+..WWW..
+..WWW..
+NNNNNNN
+
+@ 1F9C0 cheese wedge
+.......
+....YY.
+..YYYYY
+YYYYYYY
+YOYYYOY
+YYYOYYY
+YYYYYYY
+
+@ 1F4E3 cheering megaphone
+......R
+....RWR
+W.RWWWR
+.RRWWWR
+W.RWWWR
+...NRWR
+...N..R
+
+@ 1F9F8 teddy bear
+NN...NN
+NNNNNNN
+.NKNKN.
+.NNPNN.
+NNNPNNN
+.NNNNN.
+NN...NN
+
+@ 1F94A boxing glove
+.RRRR..
+RRRRRR.
+RRRRRRR
+RRRRWRR
+.RRWRRR
+..RRRR.
+..WWWW.
+
+@ 1F344 mushroom
+..RRR..
+.RWRRR.
+RRRRWRR
+RWRRRRR
+..WWW..
+..WWW..
+.WWWWW.
+
+@ 1F385 santa claus
+.RRRR..
+RRRRRRW
+WWWWWW.
+.YKYKY.
+WWYPYWW
+WWWWWWW
+.WWWWW.
+
+@ 26C4 snowman without snow
+..KKK..
+..WWW..
+..KOK..
+...W...
+.WWWWW.
+WWWKWWW
+.WWWWW.
+
+@ 1F3C8 american football
+.......
+..NNN..
+.NNWNN.
+NNWWWNN
+.NNWNN.
+..NNN..
+.......
+
+@ 1F47D alien
+.SSSSS.
+SSSSSSS
+SKSSSKS
+SKKSKKS
+.SSSSS.
+..SKS..
+...S...
+
+@ 1F423 hatching chick
+..YYY..
+.YKYKY.
+.YYOYY.
+W.WYW.W
+WWWWWWW
+WWWWWWW
+.WWWWW.
+
+@ 1F426 2B1B black bird
+..SSS..
+.SSKSOO
+.SSSSS.
+SSSSSS.
+SSSSSS.
+.SSSS..
+..N.N..
+
+@ 2600 sun
+O..O..O
+.OYYYO.
+.YYYYY.
+OYYYYYO
+.YYYYY.
+.OYYYO.
+O..O..O
+
+@ 1F54A dove
+.WW....
+.WWW...
+..WWWWK
+NWWWWOW
+GNWWWW.
+.GWWW..
+...W...
+
+@ 1F4D6 open book
+.......
+WWW.WWW
+WSSWSSW
+WWWWWWW
+WSSWSSW
+WWWWWWW
+BBBNBBB
+
+@ 1F382 birthday cake
+.Y.Y.Y.
+.B.R.G.
+PPPPPPP
+PWPWPWP
+NNNNNNN
+PPPPPPP
+WWWWWWW
+
+@ 1F381 wrapped present
+.Y...Y.
+..Y.Y..
+RRRYRRR
+RRRYRRR
+YYYYYYY
+RRRYRRR
+RRRYRRR
+
+@ 1F409 dragon
+..GGG..
+.GGKGG.
+.GGGGGG
+D.GGYY.
+DDGGG..
+.GGGGG.
+..G..G.
+
+@ 1F416 pig
+.......
+.....P.
+.PPPPPP
+PPPPPKP
+PPPPPPP
+.PPPPP.
+.P...P.
+
+@ 1F346 aubergine
+.....GG
+....GG.
+...MMG.
+..MMMM.
+.MMMM..
+MMMM...
+.MM....
+
+@ 1F311 new moon
+..SSS..
+.SKKKS.
+SKKKKKS
+SKKKKKS
+SKKKKKS
+.SKKKS.
+..SSS..
+
+@ 1F991 squid
+...P...
+..PPP..
+.PPPPP.
+.PWPWP.
+..PPP..
+.P.P.P.
+P..P..P
+
+@ 1F410 goat
+N.....N
+.N...N.
+.WWWWW.
+WWKWKWW
+..WWW..
+..WPW..
+...W...
+
+@ 1F528 hammer
+.SSSS..
+SSSSSS.
+S..NSS.
+...NN..
+..NN...
+.NN....
+NN.....
+
+@ 1F987 bat
+.......
+M.M.M.M
+MMMMMMM
+MMRMRMM
+MMMMMMM
+M.MMM.M
+...M...
+
+@ 1F9EC dna double helix
+B.....R
+BSSSSSR
+.B...R.
+..BSR..
+.R...B.
+RSSSSSB
+R.....B
+
+@ 1F95D kiwi fruit
+..NNN..
+.NGGGN.
+NGKWKGN
+NGWWWGN
+NGKWKGN
+.NGGGN.
+..NNN..

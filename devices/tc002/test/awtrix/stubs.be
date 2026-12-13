@@ -99,6 +99,7 @@ def t_pixel(x, y, c) t_rect_fill(x, y, 1, 1, c) end
 def t_text(x, y, s, c) T.texts.push(["text", x, y, s, c]) end
 def t_scroll_text(x, y, w, s, c, options) T.texts.push(["scroll", x, y, s, c]) end
 def t_text_ink_width(s) return size(s) * 4 end
+def t_text_width(s) return size(s) * 4 end
 def t_font(name) end
 def t_width() return 52 end
 def t_height() return 16 end

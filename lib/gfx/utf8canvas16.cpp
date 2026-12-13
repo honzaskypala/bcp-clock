@@ -24,6 +24,14 @@ size_t UTF8canvas16::write(uint8_t c) {
     }
     // now we have a complete UTF-8 character
 
+#if BCP_FEATURE_EMOJI
+    if (const EmojiGlyph *emoji = findEmojiGlyph(emojiFont_, cp)) {
+        utf8Char_ = 0;
+        drawEmoji(*emoji);
+        return 1;
+    }
+#endif
+
     const GFXfont *font = gfxFont;
     if (font == nullptr) {
         return GFXcanvas16::write((char) cp);
@@ -51,3 +59,22 @@ size_t UTF8canvas16::write(uint8_t c) {
     GFXcanvas16::setFont(font1);
     return res;
 }
+
+#if BCP_FEATURE_EMOJI
+// Draws an emoji at the cursor and moves it behind, leaving one empty column
+void UTF8canvas16::drawEmoji(const EmojiGlyph &glyph) {
+    const uint8_t *data = emojiFont_->bitmaps + glyph.offset;
+    int pixel = 0;
+    startWrite();
+    for (int y = 0; y < glyph.height; y++) {
+        for (int x = 0; x < glyph.width; x++, pixel++) {
+            uint8_t index = (data[pixel / 2] >> (pixel % 2 ? 0 : 4)) & 0x0F;
+            if (index == EMOJI_TRANSPARENT) continue;
+            writePixel(cursor_x + x, cursor_y + glyph.yOffset + y,
+                       index == EMOJI_TEXT_COLOR ? textcolor : emojiFont_->palette[index]);
+        }
+    }
+    endWrite();
+    cursor_x += glyph.width + 1;
+}
+#endif

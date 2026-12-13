@@ -386,5 +386,52 @@ def t_test_screens()
     t_check(t_texts() == "Round 2|", "round number")
 end
 
+# Parts of a split name as text: texts as they are, an emoji as "<width>"
+def t_parts(name)
+    var line = ""
+    for part : split_name(name)
+        line += type(part) == "string" ? part + "|" : "<" + str(part[0]) + ">|"
+    end
+    return line
+end
+
+def t_test_emoji()
+    t_check(t_parts("Test GT") == "Test GT|", "name without emoji")
+    t_check(t_parts("Dumpster 🔥 GT") == "Dumpster |<9>| GT|", "emoji in the text")
+    t_check(t_parts("⚔️Liga 🎅🏻") == "<9>|Liga |<9>|", "selector and skin tone")
+    t_check(t_parts("🇨🇿🇩🇪") == "<12>|<12>|", "flags")
+    t_check(t_parts("🏴‍☠️!") == "<9>|!|", "joined sequence")
+    t_check(t_parts("a🫠b") == "ab|", "emoji without a drawing left out")
+    t_check(t_parts("🇬🇱 x") == "GL x|", "flag without a drawing as letters")
+    t_check(t_parts("🇵🇷🇺🇸") == "PR|<12>|", "flag without a drawing does not shift the next one")
+    t_check(t_parts("Příbor ™") == "Příbor |<11>|", "accents kept")
+    t_check(t_parts("⏰ 1️⃣‼ kolo") == " 1 kolo|", "symbols AWTRIX cannot draw left out")
+    t_check(t_parts("5€ – Łódź, Ωmega") == "5€ – Łódź, Ωmega|", "characters AWTRIX draws kept")
+    t_check(t_parts("Honza’s „GT“ ‘23…") == "Honza's \"GT\" '23...|", "typographic characters as plain ones")
+
+    var app = t_bcp_app(1000, nil)
+    app.started = false
+    app.event_name = "🫠 Test"
+    app.draw()
+    t_check(t_texts() == " Test|", "plain name left to AWTRIX")
+
+    app.event_name = "GT 🔥"               # 12 + 10 px: stands centred
+    app.draw()
+    t_check(T.texts[0][0] == "text" && T.texts[0][1] == 15 && T.texts[0][3] == "GT ", "short name centred")
+    t_check(T.frame[6 * 52 + 27 + 3] != 0, "emoji pixels")
+
+    app.event_name = "A long event name 🔥"   # 72 + 10 px: scrolls
+    T.ms = 100000
+    app.draw()
+    t_check(T.texts[0][1] == 0, "long name starts at the left")
+    T.ms = 100000 + 1000 + 500
+    app.draw()
+    t_check(T.texts[0][1] == -5, "one pixel per 100 ms after the hold")
+    T.ms = 100000 + 1000 + 9800              # a whole loop of 82 + 16 px
+    app.draw()
+    t_check(T.texts[0][1] == 0, "name repeats")
+end
+
 var T_GROUPS = [t_test_times, t_test_event_id, t_test_fetch, t_test_modes, t_test_bcp_buttons, t_test_offline,
-                t_test_chess, t_test_signals, t_test_alerts, t_test_screens]
+                t_test_chess, t_test_signals, t_test_alerts, t_test_screens,
+                t_test_emoji]

@@ -9,6 +9,10 @@
 #include <animation.h>
 #include <utf8canvas16.h>
 #include <utf832bitfont.h>
+#include <buildfeatures.h>
+#if BCP_FEATURE_EMOJI
+#include <emojifont.h>
+#endif
 
 #define DEFAULT_LPAD 32
 #define DEFAULT_RPAD 0
@@ -29,6 +33,14 @@ public:
         init(gfx, text, x, y, (const GFXfont *) gfxFont, segmentedFont, color, lpad, rpad, loop, draw);
     };
     ScrollingText(Adafruit_GFX *gfx, const String &text, int16_t x, int16_t y, const UTF8_32BitFont *gfxFont, bool segmentedFont = false, int16_t color = DEFAULT_COLOR, uint16_t lpad = DEFAULT_LPAD, uint16_t rpad = DEFAULT_RPAD, bool loop = DEFAULT_LOOP, bool draw = DEFAULT_DRAW) : ScrollingText(gfx, text.c_str(), x, y, gfxFont, segmentedFont, color, lpad, rpad, loop, draw) {};
+#if BCP_FEATURE_EMOJI
+    // segmented UTF-8 font with the emoji of emojiFont drawn in colour, in text and in appended text
+    ScrollingText(Adafruit_GFX *gfx, const char *text, int16_t x, int16_t y, const UTF8_32BitFont *gfxFont, const EmojiFont *emojiFont, int16_t color = DEFAULT_COLOR, uint16_t lpad = DEFAULT_LPAD, uint16_t rpad = DEFAULT_RPAD, bool loop = DEFAULT_LOOP, bool draw = DEFAULT_DRAW) : GFXanimation(gfx), x_(x), y_(y), gfxFont_((const GFXfont *) gfxFont), lpad_(lpad), rpad_(rpad), loop_(loop), startPos_(0), pos_(0), newLpad_(-256), isSegFont_(true), emojiFont_(emojiFont) {
+        isUTF8Font_ = true;
+        init(gfx, replaceEmoji(text, emojiFont->keys, emojiFont->count).c_str(), x, y, (const GFXfont *) gfxFont, true, color, lpad, rpad, loop, draw);
+    };
+    ScrollingText(Adafruit_GFX *gfx, const String &text, int16_t x, int16_t y, const UTF8_32BitFont *gfxFont, const EmojiFont *emojiFont, int16_t color = DEFAULT_COLOR, uint16_t lpad = DEFAULT_LPAD, uint16_t rpad = DEFAULT_RPAD, bool loop = DEFAULT_LOOP, bool draw = DEFAULT_DRAW) : ScrollingText(gfx, text.c_str(), x, y, gfxFont, emojiFont, color, lpad, rpad, loop, draw) {};
+#endif // BCP_FEATURE_EMOJI
 #endif // _UTF8_32BIT_FONT_H_
 
     ~ScrollingText() {
@@ -59,6 +71,9 @@ private:
     bool loop_;
     uint32_t utf8Char_ = 0;           // UTF-8 decoder state for measureChar()
     uint8_t utf8BytesExpected_ = 0;
+#if BCP_FEATURE_EMOJI
+    const EmojiFont *emojiFont_ = nullptr;
+#endif
 
     void init(Adafruit_GFX *gfx, const char *text, int16_t x, int16_t y, const GFXfont *gfxFont, bool segmentedFont, int16_t color, uint16_t lpad, uint16_t rpad, bool loop, bool draw);
     GFXcanvas16 *createCanvas(uint16_t w, uint16_t h, const GFXfont *gfxFont);
