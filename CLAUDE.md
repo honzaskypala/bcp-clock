@@ -7,7 +7,7 @@ C++, mostly Arduino API. Supported devices:
 | Device | Hardware | How it runs | Build | Status |
 |---|---|---|---|---|
 | Ulanzi TC001 | ESP32, 32x8 WS2812 matrix, 3 buttons, RTC, battery | Replaces the stock firmware | PlatformIO | Released (GitHub releases, browser installer) |
-| Ulanzi TC002 | ARM Linux, 52x16 display, knob + 3 buttons | Daemon `bcpd` next to the stock firmware, shown as its custom app "BCP"; on AWTRIX NG a Berry app | CMake + zig; installer in Go | In development, not released (`docs/tc002.md`) |
+| Ulanzi TC002 | ARM Linux, 52x16 display, knob + 3 buttons | Daemon `bcpd` next to the stock firmware, shown as its custom app "BCP"; on AWTRIX NG a Berry app | CMake + zig; installer in Go | Released (GitHub releases, installer download; `docs/tc002.md`) |
 
 Shared code (`lib/`) is the same on both; the TC002 runs it on Linux through an Arduino shim.
 

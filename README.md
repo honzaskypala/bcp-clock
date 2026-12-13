@@ -40,7 +40,7 @@ table or next to the judges' desk and nobody has to check their phone.
 | Device | Display | How BCP Clock runs | Status |
 |---|---|---|---|
 | **Ulanzi TC001** | 32×8 pixels | Replaces the original firmware; installed from the web browser | Released |
-| **Ulanzi TC002** | 52×16 pixels | An extra app named **BCP** next to the clock's own apps, which all keep working; installed over WiFi by a small program for the computer. Works with both the original firmware and the alternative firmware [AWTRIX NG](#ulanzi-tc002-awtrix-ng-1); the installer detects which one the clock runs. | In development, not released yet |
+| **Ulanzi TC002** | 52×16 pixels | An extra app named **BCP** next to the clock's own apps, which all keep working; installed over WiFi by a small program for the computer. Works with both the original firmware and the alternative firmware [AWTRIX NG](#ulanzi-tc002-awtrix-ng-1); the installer detects which one the clock runs. | Released |
 
 Both clocks are easy to buy, e.g. on Amazon ([TC001](https://www.amazon.com/s?k=Ulanzi+TC001),
 [TC002](https://www.amazon.com/s?k=Ulanzi+TC002)) or AliExpress
@@ -61,11 +61,6 @@ required; the firmware is flashed over USB-C. Detailed hardware documentation is
 
 The larger successor of the TC001: a 52×16 pixel display, a red knob and three buttons, Linux inside. BCP
 Clock runs as a program next to the original firmware and shows its display as one of the clock's apps.
-
-> [!WARNING]
-> The TC002 version is not released yet; its installer comes with the first release that includes it. This
-> README describes how the TC002 version is installed and used, so you know what to expect before you buy a
-> TC002 for BCP Clock.
 
 If your TC002 runs [AWTRIX NG](https://github.com/Blueforcer/awtrix-ng) instead of the original firmware, BCP
 Clock is an app of AWTRIX NG and some things differ: see the *TC002 (AWTRIX NG)* chapters of
@@ -683,7 +678,7 @@ connected, the commit is stopped; `SKIP_DEVICE_TESTS=1 git commit` skips them. T
 
 Planned features and known tasks are tracked in [TODO.md](TODO.md). Highlights:
 
-- the first release for the Ulanzi TC002 and both chess clock players at once on its larger display
+- both chess clock players at once on the larger display of the Ulanzi TC002
 
 ## History
 
@@ -696,8 +691,8 @@ Support for the Ulanzi TC002 followed, reusing the same code on Linux.
 ## Disclaimer
 
 This project is not affiliated with, endorsed by, or supported by Best Coast Pairings or Ulanzi. It uses an
-unofficial, undocumented API that may change or stop working at any time. HTTPS connections to the
-API are made without certificate validation.
+unofficial, undocumented API that may change or stop working at any time. The certificate of the API is
+verified against a fixed set of trusted root certificates built into BCP Clock.
 
 ## License
 
