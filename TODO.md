@@ -10,7 +10,6 @@
 
 ## TC002 support (see docs/tc002.md)
 Requirements: stock firmware and its apps stay, BCP Clock is an extra app; everything runs on the clock (no NAS/PC). Device available since 2026-12 (firmware 2.0.4).
-- [ ] TC002: recovery test (reset key / zkdaemon recovery reflash the older `res`)
 - [ ] TC002: battery reading in the AWTRIX NG app (MCU firmware installed by AWTRIX NG)
 - [ ] TC002: `hh:mm:ss` countdown is drawn in F4x6 stretched to 1x2: F3x5 2x is 54 px wide, never fits
 
@@ -31,6 +30,8 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] Emoji of the AWTRIX NG app checked on the real clock (2026-12-13, AWTRIX NG 1.3.0, our unit)
+- [x] [TC002] Recovery test with the reset key (2026-12-13, our unit): `/data` wiped, the clock comes back, Ulanzi Studio sets up WiFi and updates to 2.0.4, adb over WiFi still works, the installer installs BCP Clock again
 - [x] [General] [Bug] Release workflow: the TC002 installer build failed with a relative output directory (as the workflow passes it); found by a dry run before v1.2.0
 - [x] [GFX] [Feature] Colour emoji in tournament names (`BCP_FEATURE_EMOJI`; TC001, TC002, AWTRIX NG): the emoji found in the names of BCP tournaments, a basic set and the flags of the countries; docs/emoji.md
 - [x] [TC002] Colours checked on the TC002 panel and higher-resolution fonts: own F7x12 and F4x6Text; all colours kept as on the TC001 except the alert amber
