@@ -745,6 +745,7 @@ bool Tc001::ensureConnection(bool required, bool abortable) {
 #if BCP_FEATURE_WIFIMGR
     connectAbortable = abortable;
     connecting = true;
+    WifiMgr.setOpenNetworksEnabled(Config.isOpenNetworksEnabled());
     connected = WifiMgr.connect(enforcePortal, enforcePortal ? 0 : PORTAL_TIMEOUT_MS, this, required);
     connecting = false;
 #endif

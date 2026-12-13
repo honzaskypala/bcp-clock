@@ -518,6 +518,7 @@ followed by `.local`); on the TC002 it is `http://<IP of the clock>:8080`.
 | Acoustic signals | Beep when the countdown reaches a threshold: one long beep at yellow, three long beeps at red. The TC002 plays its own alarm sound at the volume set with its −/+ buttons (outside BCP); at volume 0 it stays silent | on |
 | Brightness | TC001: brightness of the display, 10 to 100 %. A lower brightness makes the battery last longer. The TC002 sets its brightness with its own buttons | 100 % |
 | Hostname | TC001: device name in the network: shown in the router's client list and used for the `.local` address of the configuration page. Letters, digits and hyphens, up to 32 characters. A change of the router name applies at the next WiFi connection. No effect on the TC002 | `BCP-clock` |
+| Connect to unknown open WiFi networks | TC001: when none of the stored networks is in reach, the clock also tries networks without a password. Off: it connects only to the stored networks. Applies at the next WiFi connection. To use one open network, choose it in the WiFi setup portal, which stores it. Not shown on the TC002 | off |
 | Password | Password needed to open the configuration page. Type it twice to set or change it; tick **Remove the password** to open the page to everyone again | none |
 
 On the TC001 the same page lists the **stored WiFi networks**, where you can delete individual networks or all

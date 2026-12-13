@@ -31,6 +31,7 @@ static const long DEF_YELLOW = 600; // seconds
 static const long DEF_RED    = 0;   // seconds
 static const bool DEF_BEEP   = true;
 static const String DEF_HOSTNAME = "BCP-clock";
+static const bool DEF_OPEN_NETWORKS = false;
 static const uint8_t DEF_MODE = 0;   // MODE_BCP, the first mode of the build if not in it
 #if BCP_MODE_OFFLINE
 static const long DEF_OFFLINE = 3600; // seconds
@@ -67,6 +68,7 @@ ConfigValues readConfig(Preferences& prefs) {
     v.red = readSeconds(prefs, "red", DEF_RED);
     v.beep = prefs.getBool("beep", DEF_BEEP);
     v.hostname = sanitizeHostname(prefs.getString("hostname", DEF_HOSTNAME));
+    v.openNetworks = prefs.getBool("opennet", DEF_OPEN_NETWORKS);
     v.mode = prefs.getUChar("mode", DEF_MODE);
 #if BCP_MODE_OFFLINE
     v.offline = prefs.getLong("offline", DEF_OFFLINE);
@@ -92,6 +94,7 @@ CConfig::CConfig() {
     red_ = DEF_RED;
     beep_ = DEF_BEEP;
     hostname_ = DEF_HOSTNAME;
+    openNetworks_ = DEF_OPEN_NETWORKS;
     mode_ = DEF_MODE;
 #if BCP_MODE_OFFLINE
     offline_ = DEF_OFFLINE;
@@ -120,6 +123,7 @@ CConfig::CConfig() {
     red_      = v.red;
     beep_     = v.beep;
     hostname_ = v.hostname;
+    openNetworks_ = v.openNetworks;
     mode_     = v.mode;
 #if BCP_MODE_OFFLINE
     offline_  = v.offline;
@@ -143,6 +147,7 @@ ConfigValues CConfig::currentValues() const {
     v.red = red_;
     v.beep = beep_;
     v.hostname = hostname_;
+    v.openNetworks = openNetworks_;
     v.mode = mode_;
 #if BCP_MODE_OFFLINE
     v.offline = offline_;
@@ -172,6 +177,7 @@ void CConfig::savePreferences(const ConfigValues& v) {
     prefs.putLong("red", v.red);
     prefs.putBool("beep", v.beep);
     prefs.putString("hostname", v.hostname);
+    prefs.putBool("opennet", v.openNetworks);
 #if BCP_MODE_OFFLINE
     prefs.putLong("offline", v.offline);
 #endif
@@ -243,6 +249,7 @@ void CConfig::erase() {
     red_ = DEF_RED;
     beep_ = DEF_BEEP;
     hostname_ = DEF_HOSTNAME;
+    openNetworks_ = DEF_OPEN_NETWORKS;
     mode_ = DEF_MODE;
 #if BCP_MODE_OFFLINE
     offline_ = DEF_OFFLINE;
@@ -547,6 +554,12 @@ void CConfig::appendConfigFormHtml(String& html, const ConfigValues& v) {
                 "<label for='hostname'>Hostname:</label>"
                 "<input type='text' id='hostname' name='hostname' maxlength='32' value='" + WebUI::escapeHtml(v.hostname) + "'>"
             "</div>";
+    if (CWifiMgr::HAS_OPEN_NETWORK_OPTION) {
+        html += String("<div class='row check'>"
+                    "<input type='checkbox' id='opennet' name='opennet' value='1'") + (v.openNetworks ? " checked" : "") + ">"
+                    "<label for='opennet'>Connect to unknown open WiFi networks</label>"
+                "</div>";
+    }
 #endif
     html += WebUI::buildSectionHeader("Password");
     html += "<div class='row'>"
@@ -586,6 +599,7 @@ void CConfig::handleConfigPost() {
         v.yellow = timeToSeconds(configServer->arg("yellow"));
         // an unchecked checkbox is not sent, the yellow field tells the form was posted
         v.beep = configServer->hasArg("beep");
+        v.openNetworks = configServer->hasArg("opennet");
     }
     if (configServer->hasArg("red")) {
         v.red = timeToSeconds(configServer->arg("red"));
@@ -649,6 +663,7 @@ bool CConfig::applyConfigUpdate() {
     red_ = pending_.red;
     beep_ = pending_.beep;
     hostname_ = pending_.hostname;
+    openNetworks_ = pending_.openNetworks;
 #if BCP_MODE_OFFLINE
     offline_ = pending_.offline;
 #endif

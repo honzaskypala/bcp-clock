@@ -47,7 +47,7 @@ bool CWifiMgr::connect(bool enforcePortal, uint32_t portalTimeoutMs, Print *usrM
         WIFIMGR_DEBUG("Scan failed or found no networks.");
 
     } else if (!enforcePortal) {
-        if (tryKnownNetworks() || tryOpenNetworks()) {
+        if (tryKnownNetworks() || (openNetworksEnabled_ && tryOpenNetworks())) {
             connected_ = true;
             freeScanData();
             return true;

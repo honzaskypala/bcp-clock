@@ -26,7 +26,6 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 - [ ] refresh interval configurable
 - [ ] option to use small font always (even when displaying mm:ss only)
 - [ ] option to show rounds at top / bottom / none
-- [ ] checkbox in the configuration so the device does not connect by itself to unknown open WiFi networks (anyone nearby could otherwise join the same network and open the config page); the default is decided when the feature is implemented
 
 ## WiFi Manager related
 - [ ] add callback to to validate established connection. Move NTP timesync out of WiFi Manager and have it run through the callback.
@@ -35,6 +34,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [Config] [WiFi] [Feature] Checkbox "Connect to unknown open WiFi networks" (TC001), default off: the clock connects only to stored networks
 - [x] [Config] [Feature] Optional password of the config page (TC001, TC002 with the stock firmware): login page, salted SHA-256 hash stored, session cookie; a forgotten password is removed by reinstalling
 - [x] [TC002] [AWTRIX] BCP Clock for AWTRIX NG: Berry app `devices/tc002/awtrix/bcp.ax` (BCP countdown, offline countdown, chess clock, same frames as `bcpd`), tests `tools/tc002_awtrix_test.py` (behaviour, and texts and frames against the native code through `awtrix_oracle`); one installer for both firmwares: it recognises AWTRIX NG and installs, updates or removes the app over HTTP; docs/tc002.md "BCP Clock on AWTRIX NG". Tested with AWTRIX NG 1.3.0 in Docker and on our unit (tests, install, knob and offline buttons)
 - [x] [TC002] [Installer] [Bugfix] A `res` written by our squashfs writer was refused by the AWTRIX NG installer (superblock flags); confirmed with that installer on our unit

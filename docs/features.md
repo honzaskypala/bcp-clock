@@ -30,7 +30,7 @@ A build of BCP-clock contains a chosen set of features. The choice is a **build 
 
 | Define | Contents | Requires |
 |---|---|---|
-| `BCP_FEATURE_WIFIMGR` | WiFi manager: stored networks, captive portal (Mid held at power-on), NTP + RTC time sync, the config page (with the stored networks and the hostname setting) | – |
+| `BCP_FEATURE_WIFIMGR` | WiFi manager: stored networks, captive portal (Mid held at power-on), NTP + RTC time sync, the config page (with the stored networks, the hostname and the open network settings) | – |
 | `BCP_FEATURE_MDNS` | Config page at `http://<hostname>.local` | `WIFIMGR` |
 | `BCP_FEATURE_BATTERY` | Battery voltage monitoring: low battery status pixel and icon, dev console `battery`, `battlog` | – |
 | `BCP_FEATURE_CONNECTION_MONITOR` | WiFi / BCP status pixels and icons, reboot after 5 consecutive failed refreshes, dev console connection status | `BCP_MODE_BCP` |

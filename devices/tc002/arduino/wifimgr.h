@@ -9,6 +9,7 @@
 
 class CWifiMgr {
 public:
+    static constexpr bool HAS_OPEN_NETWORK_OPTION = false;
     bool eraseStoredNetworks() { return false; }
     bool removeStoredNetwork(const char*) { return false; }
     String buildStoredWifisHtml() { return String(); }  // no stored networks section on the config page

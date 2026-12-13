@@ -13,7 +13,10 @@
 class CWifiMgr {
 public:
     // ---- Public API ----
-    // allowPortal = false: only known and open networks, no captive portal when they fail (unless enforcePortal)
+    static constexpr bool HAS_OPEN_NETWORK_OPTION = true;  // shown on the config page
+    void setOpenNetworksEnabled(bool enabled) { openNetworksEnabled_ = enabled; }  // unknown ones, before connect()
+    // allowPortal = false: only known (and, if enabled, open) networks, no captive portal when they fail (unless
+    // enforcePortal)
     bool connect(bool enforcePortal = false, uint32_t portalTimeoutMs = 0, Print *usrMsg = &Serial,
                  bool allowPortal = true);
     void abortPortal() { abortPortal_ = true; }  // from another task: leave the portal without a connection
@@ -31,6 +34,7 @@ private:
     // ---- Core state ----
     volatile bool connected_ = false;
     volatile bool abortPortal_ = false;
+    bool openNetworksEnabled_ = false;
 
     // ---- Core steps ----
     bool scanAndSort();

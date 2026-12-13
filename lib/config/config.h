@@ -15,6 +15,7 @@ struct ConfigValues {
     long yellow, red;   // seconds
     bool beep;          // acoustic signals at thresholds
     String hostname;
+    bool openNetworks;  // connect to unknown open WiFi networks
     uint8_t mode;       // ModeId of the last mode
 #if BCP_MODE_OFFLINE
     long offline;       // seconds, length of the offline countdown
@@ -38,6 +39,7 @@ public:
     long redThreshold() const { return red_; }
     bool isAcousticSignalsEnabled() const { return beep_; }
     const String& hostname() const { return hostname_; }
+    bool isOpenNetworksEnabled() const { return openNetworks_; }
     uint8_t mode() const { return mode_; }  // ModeId of the last mode, also when not in the build
 #if BCP_MODE_OFFLINE
     long offlineLength() const { return offline_; }
@@ -79,6 +81,7 @@ private:
     long yellow_, red_;
     bool beep_;
     String hostname_;
+    bool openNetworks_;
     uint8_t mode_;
 #if BCP_MODE_OFFLINE
     long offline_;

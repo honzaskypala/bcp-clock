@@ -123,13 +123,13 @@ redrawing what is already shown.
   (boot or return from the config message in the middle of a round) never beeps. Disabled by config `beep`.
 
 ## Startup flow
-`Tc001` ctor (matrix, task) → splash → `WifiMgr.connect()` (blocking; portal if no known/open network
-connects or NTP fails) → `BCPEvent.setID(Config.eventId())`. An invalid/empty event ID starts the config
+`Tc001` ctor (matrix, task) → splash → `WifiMgr.connect()` (blocking; known networks, then, if enabled in the
+settings, unknown open ones; portal if none connects or NTP fails) → `BCPEvent.setID(Config.eventId())`. An invalid/empty event ID starts the config
 server with no timeout and scrolls "Config page http://<IP>".
 
 ## Persistent storage (NVS / Preferences)
 - Namespace `config`: `event` (string, ID or URL as entered), `yellow`, `red` (long seconds; legacy string `m:ss` is still read), `beep` (bool, acoustic signals, default on), `hostname`, `mode` (uchar `ModeId` of the last mode, saved at each switch), `offline` (long seconds, offline mode length), `chess` (long seconds, chess clock round, both players),
-  `bright` (uchar display brightness in percent, 10..100 step 10, default 100; `BCP_FEATURE_BRIGHTNESS`), `pwd` (config page password as `salt$hex(SHA-256(salt + password))`, missing = no password; the salt is random, new at each setting).
+  `bright` (uchar display brightness in percent, 10..100 step 10, default 100; `BCP_FEATURE_BRIGHTNESS`), `opennet` (bool, TC001: the WiFi manager also tries unknown open networks, default off), `pwd` (config page password as `salt$hex(SHA-256(salt + password))`, missing = no password; the salt is random, new at each setting).
   A login sets the session cookie `bcp_session`; its token is kept in RAM only, so a restart or a new password logs all browsers out.
 - Namespace `state`: plain data of the modes (`Config.loadState()` / `saveState()`, ignored when the size differs):
   `offline` (`ManualTimer`), `chess` (`ChessClock`).
