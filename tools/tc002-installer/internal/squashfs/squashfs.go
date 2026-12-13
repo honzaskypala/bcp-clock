@@ -96,7 +96,7 @@ const (
 	typeExtDir  = 8
 	typeExtFile = 9
 
-	flagNoFragments  = 0x0010
+	flagDuplicates   = 0x0040 // duplicate files were looked for; set in the stock image
 	flagNoXattrs     = 0x0200
 	flagCompressorOp = 0x0400
 )

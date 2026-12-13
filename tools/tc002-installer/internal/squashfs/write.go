@@ -138,7 +138,9 @@ func Write(root *Node, opts WriteOptions) ([]byte, error) {
 	le.PutUint32(sb[16:], 0)
 	le.PutUint16(sb[20:], compressionXZ)
 	le.PutUint16(sb[22:], uint16(log2(bs)))
-	le.PutUint16(sb[24:], flagNoFragments|flagNoXattrs)
+	// The installer of AWTRIX NG refuses a res without the duplicates flag or with flags the stock image does
+	// not use, so "no fragments" (0x10) is not set although there are none.
+	le.PutUint16(sb[24:], flagDuplicates|flagNoXattrs)
 	le.PutUint16(sb[26:], uint16(len(w.ids)))
 	le.PutUint16(sb[28:], 4)
 	le.PutUint16(sb[30:], 0)

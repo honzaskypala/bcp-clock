@@ -35,6 +35,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] [Installer] [Bugfix] A `res` written by our squashfs writer was refused by the AWTRIX NG installer (superblock flags); confirmed with that installer on our unit
 - [x] [Bugfix] wifimgr dev log: closing quote added
 - [x] [Bugfix] config: yellow/red read with the type they are stored with, no NVS type-mismatch errors in the boot log
 - [x] [Bugfix] Code review finding 6: event ID is trimmed and validated (letters, digits, '-', '_') before it goes into the API path.

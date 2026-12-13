@@ -85,6 +85,11 @@ func TestRoundTrip(t *testing.T) {
 	if info.BlockSize != 131072 || info.MkfsTime != 1700000000 {
 		t.Fatalf("superblock %+v", *info)
 	}
+	// what the installer of AWTRIX NG accepts: the duplicates flag, no other than those of the stock image
+	// (exportable, duplicates, no xattrs), no xattr table
+	if flags := le.Uint16(img[24:]); flags&^0x02C0 != 0 || flags&flagDuplicates == 0 || le.Uint64(img[56:]) != invalidTable {
+		t.Errorf("flags %#x", flags)
+	}
 	diffTrees(t, tree, back)
 }
 
