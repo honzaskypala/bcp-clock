@@ -518,10 +518,21 @@ followed by `.local`); on the TC002 it is `http://<IP of the clock>:8080`.
 | Acoustic signals | Beep when the countdown reaches a threshold: one long beep at yellow, three long beeps at red. The TC002 plays its own alarm sound at the volume set with its −/+ buttons (outside BCP); at volume 0 it stays silent | on |
 | Brightness | TC001: brightness of the display, 10 to 100 %. A lower brightness makes the battery last longer. The TC002 sets its brightness with its own buttons | 100 % |
 | Hostname | TC001: device name in the network: shown in the router's client list and used for the `.local` address of the configuration page. Letters, digits and hyphens, up to 32 characters. A change of the router name applies at the next WiFi connection. No effect on the TC002 | `BCP-clock` |
+| Password | Password needed to open the configuration page. Type it twice to set or change it; tick **Remove the password** to open the page to everyone again | none |
 
 On the TC001 the same page lists the **stored WiFi networks**, where you can delete individual networks or all
 of them. To add a new network, hold the **middle button** while powering on the clock to open the WiFi
 setup portal.
+
+The clock stores only a salted hash of the password. The page is plain HTTP, so the password is not encrypted on
+its way through your network. The password protects the configuration page, not the WiFi setup portal of the
+TC001.
+
+**Forgotten password:** reinstall BCP Clock. It erases all settings, including the password.
+
+- TC001: run the [installer](#ulanzi-tc001-3) again and tick **Erase device** (the stored WiFi networks are
+  erased too).
+- TC002: run the installer, choose **Uninstall**, then run it again and choose **Install**.
 
 All settings survive reboots and updates: the TC001 stores them in the ESP32's non-volatile memory, the TC002
 in the data partition of the clock.

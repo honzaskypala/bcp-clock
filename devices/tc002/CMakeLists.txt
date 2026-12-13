@@ -102,6 +102,7 @@ add_library(config STATIC ${REPO_ROOT}/lib/config/config.cpp)
 target_include_directories(config PUBLIC ${REPO_ROOT}/lib/config)
 target_compile_definitions(config PRIVATE BCP_VERSION="${BCP_VERSION}")
 target_link_libraries(config PUBLIC core webui features arduino_config)
+target_link_libraries(config PRIVATE mbedtls)  # password hash of the config page
 
 # ---- Daemon ----
 

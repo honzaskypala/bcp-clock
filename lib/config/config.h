@@ -96,6 +96,8 @@ private:
     WebServer* configServer = nullptr;
     void handleConfigRoot();
     String statusMessage();
+    String buildLoginPage();
+    void handleLogin();
     void appendConfigFormHtml(String& html, const ConfigValues& v);
     ConfigValues formValues();   // pending values if there are any, else the current ones
     void handleConfigPost();
@@ -106,6 +108,15 @@ private:
 #if BCP_FEATURE_MDNS
     void startMdns(const String& hostname);
 #endif
+
+    // ---- Config page password ----
+    // Stored as "salt$hex(SHA-256(salt + password))", empty = the page is open. A browser that logged in holds
+    // the session token in a cookie; the token is kept in RAM only. Used by the config server task.
+    String passwordHash_;
+    String sessionToken_;
+    bool isAuthorized();               // no password, or the request carries the session cookie
+    void startSession();               // sends the session cookie with the current response
+    void setPassword(const String& password);  // empty removes it; logs out all browsers
 
     // ---- HTTP server timeout tracking ----
     unsigned long _serverStartMs;   // millis() when server started/reset

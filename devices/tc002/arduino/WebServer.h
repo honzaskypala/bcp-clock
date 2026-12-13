@@ -36,6 +36,8 @@ public:
 
     bool hasArg(const String& name) const;
     String arg(const String& name) const;
+    void collectHeaders(const char* [], size_t) {}  // every request header is kept
+    String header(const String& name) const;          // of the current request, empty if missing
     void sendHeader(const String& name, const String& value) { headers_ += name + ": " + value + "\r\n"; }
     void send(int code, const char* contentType = nullptr, const String& content = String());
     void send(int code, const String& contentType, const String& content) { send(code, contentType.c_str(), content); }
@@ -56,6 +58,7 @@ private:
     // current request
     int clientFd_ = -1;
     std::vector<std::pair<String, String>> args_;
+    std::string requestHead_;  // request line and headers
     String headers_;
     bool responded_ = false;
 

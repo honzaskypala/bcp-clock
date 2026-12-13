@@ -6,6 +6,7 @@
 
 #include <math.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -30,6 +31,13 @@ class __FlashStringHelper;  // F("...") strings: only declared, nothing uses the
 // ESP32 core helpers
 #define _min(a, b) ((a) < (b) ? (a) : (b))
 #define _max(a, b) ((a) > (b) ? (a) : (b))
+inline uint32_t esp_random() {
+    uint32_t value = 0;
+    FILE* urandom = fopen("/dev/urandom", "rb");
+    if (!urandom || fread(&value, sizeof(value), 1, urandom) != 1) abort();  // never a guessable value
+    fclose(urandom);
+    return value;
+}
 
 // Milliseconds since an arbitrary start, monotonic (wraps like on Arduino)
 inline unsigned long millis() {

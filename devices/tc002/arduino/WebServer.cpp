@@ -4,6 +4,7 @@
 
 #include "WebServer.h"
 
+#include <algorithm>
 #include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -128,6 +129,7 @@ int WebServer::readRequest(String& method, String& path) {
         }
     }
     if (headerEnd == std::string::npos) return REQUEST_FAILED;
+    requestHead_ = data.substr(0, headerEnd + 2);  // every line ends with \r\n
 
     // "METHOD /path?query HTTP/1.x"
     std::string line = data.substr(0, data.find("\r\n"));
@@ -190,6 +192,21 @@ String WebServer::arg(const String& name) const {
         if (a.first == name) return a.second;
     }
     return String();
+}
+
+// Header names are case insensitive
+String WebServer::header(const String& name) const {
+    const std::string wanted = std::string("\r\n") + name.c_str() + ":";
+    const auto same = [](char a, char b) {
+        return tolower(static_cast<unsigned char>(a)) == tolower(static_cast<unsigned char>(b));
+    };
+    auto found = std::search(requestHead_.begin(), requestHead_.end(), wanted.begin(), wanted.end(), same);
+    if (found == requestHead_.end()) return String();
+    size_t start = (found - requestHead_.begin()) + wanted.size();
+    start = requestHead_.find_first_not_of(" \t", start);
+    String value(requestHead_.substr(start, requestHead_.find("\r\n", start) - start));
+    value.trim();
+    return value;
 }
 
 // ---- Response ----

@@ -8,6 +8,7 @@
 #include <ESPmDNS.h>
 #endif
 #include <nvs_flash.h>
+#include <mbedtls/md.h>
 #if BCP_FEATURE_WIFIMGR
 #include <wifimgr.h>
 #endif
@@ -113,6 +114,7 @@ CConfig::CConfig() {
         return;
     }
     ConfigValues v = readConfig(prefs);
+    passwordHash_ = prefs.getString("pwd", "");
     event_    = v.event;
     yellow_   = v.yellow;
     red_      = v.red;
@@ -233,6 +235,8 @@ void CConfig::erase() {
     prefs.end();
     CONFIG_DEBUG("Preferences cleared");
     updatePending_ = false;   // a form saved before is gone
+    passwordHash_ = "";
+    sessionToken_ = "";
     // Reset to defaults
     event_ = DEF_EVENT;
     yellow_ = DEF_YELLOW;
@@ -249,6 +253,57 @@ void CConfig::erase() {
 #if BCP_FEATURE_BRIGHTNESS
     brightness_ = DEF_BRIGHT;
 #endif
+}
+
+// ---- Config page password ----
+
+static const char SESSION_COOKIE[] = "bcp_session=";
+
+static String toHex(const uint8_t* data, size_t length) {
+    String out;
+    for (size_t i = 0; i < length; i++) {
+        char digits[3];
+        snprintf(digits, sizeof(digits), "%02x", data[i]);
+        out += digits;
+    }
+    return out;
+}
+
+static String makeRandomHex() {  // 16 hex digits
+    uint32_t words[2] = {esp_random(), esp_random()};
+    return toHex(reinterpret_cast<const uint8_t*>(words), sizeof(words));
+}
+
+static String hashPassword(const String& salt, const String& password) {
+    String input = salt + password;
+    uint8_t hash[32];
+    mbedtls_md(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256),
+               reinterpret_cast<const unsigned char*>(input.c_str()), input.length(), hash);
+    return salt + "$" + toHex(hash, sizeof(hash));
+}
+
+bool CConfig::isAuthorized() {
+    if (passwordHash_.length() == 0) return true;
+    return sessionToken_.length() > 0 &&
+           configServer->header("Cookie").indexOf(SESSION_COOKIE + sessionToken_) >= 0;
+}
+
+void CConfig::startSession() {
+    if (sessionToken_.length() == 0) sessionToken_ = makeRandomHex();
+    configServer->sendHeader("Set-Cookie", SESSION_COOKIE + sessionToken_ + "; Path=/; HttpOnly; SameSite=Strict");
+}
+
+void CConfig::setPassword(const String& password) {
+    passwordHash_ = password.length() > 0 ? hashPassword(makeRandomHex(), password) : String();
+    sessionToken_ = "";
+    Preferences prefs;
+    if (!ensureNvsReady() || !prefs.begin(CONFIG_NS, false)) {
+        CONFIG_DEBUG("Failed to store the password");
+        return;
+    }
+    if (passwordHash_.length() > 0) prefs.putString("pwd", passwordHash_);
+    else prefs.remove("pwd");
+    prefs.end();
 }
 
 // ---- Configuration HTTP server ----
@@ -273,8 +328,11 @@ void CConfig::startConfigServer(unsigned long timeoutMs) {
         return;
     }
     configServer = new WebServer(80);
+    static const char* requestHeaders[] = {"Cookie"};
+    configServer->collectHeaders(requestHeaders, 1);
     
     configServer->on("/", HTTP_GET, [this]() { handleConfigRoot(); });
+    configServer->on("/login", HTTP_POST, [this]() { handleLogin(); });
     configServer->on("/config", HTTP_POST, [this]() { handleConfigPost(); });
 #if BCP_FEATURE_WIFIMGR
     // same paths as the captive portal, the stored networks HTML is shared (WifiMgr.buildStoredWifisHtml())
@@ -371,12 +429,40 @@ static const char CONFIG_PAGE_SCRIPT[] =
         "}"
     "</script>";
 
+String CConfig::buildLoginPage() {
+    String page = WebUI::buildPageStart("BCP-clock config", CONFIG_PAGE_CSS);
+    if (configServer->hasArg("denied")) page += "<div class='status error'>Wrong password</div>";
+    page += "<form method='POST' action='/login'>"
+                "<div class='row'>"
+                    "<label for='password'>Password:</label>"
+                    "<input type='password' id='password' name='password' autocomplete='current-password' autofocus>"
+                "</div>"
+                "<div class='actions'><button class='btn btnMain' type='submit'>Log in</button></div>"
+            "</form>";
+    page += WebUI::buildPageEnd();
+    return page;
+}
+
+void CConfig::handleLogin() {
+    String salt = passwordHash_.substring(0, passwordHash_.indexOf('$'));
+    bool match = passwordHash_.length() > 0 && hashPassword(salt, configServer->arg("password")) == passwordHash_;
+    if (match) startSession();
+    configServer->sendHeader("Location", match || passwordHash_.length() == 0 ? "/" : "/?denied=1");
+    configServer->send(303);
+}
+
 void CConfig::handleConfigRoot() {
+    if (!isAuthorized()) {
+        configServer->send(200, "text/html", buildLoginPage());
+        return;
+    }
     String status = statusMessage();
     String page = WebUI::buildPageStart("BCP-clock config", CONFIG_PAGE_CSS);
     page.reserve(9000);
 
-    if (status.length() > 0) {
+    if (configServer->hasArg("mismatch")) {
+        page += "<div class='status error'>Configuration saved, but the passwords differ: password unchanged</div>";
+    } else if (status.length() > 0) {
         page += "<div class='status ok'>" + status + "</div>";
     }
     appendConfigFormHtml(page, formValues());
@@ -462,6 +548,21 @@ void CConfig::appendConfigFormHtml(String& html, const ConfigValues& v) {
                 "<input type='text' id='hostname' name='hostname' maxlength='32' value='" + WebUI::escapeHtml(v.hostname) + "'>"
             "</div>";
 #endif
+    html += WebUI::buildSectionHeader("Password");
+    html += "<div class='row'>"
+                "<label for='newpass'>New:</label>"
+                "<input type='password' id='newpass' name='newpass' autocomplete='new-password' placeholder='Leave empty to keep'>"
+            "</div>"
+            "<div class='row'>"
+                "<label for='newpass2'>Repeat:</label>"
+                "<input type='password' id='newpass2' name='newpass2' autocomplete='new-password'>"
+            "</div>";
+    if (passwordHash_.length() > 0) {
+        html += "<div class='row check'>"
+                    "<input type='checkbox' id='nopass' name='nopass' value='1'>"
+                    "<label for='nopass'>Remove the password</label>"
+                "</div>";
+    }
     html += "<div class='actions'><button class='btn btnMain' type='submit'>Save</button></div>"
             "</form>";
 }
@@ -469,6 +570,11 @@ void CConfig::appendConfigFormHtml(String& html, const ConfigValues& v) {
 // Runs in the config server task: the saved form goes to NVS and to pending_, the members stay as they are
 // until the main loop calls applyConfigUpdate()
 void CConfig::handleConfigPost() {
+    if (!isAuthorized()) {
+        configServer->sendHeader("Location", "/");
+        configServer->send(303);
+        return;
+    }
     ServerLock lock(valuesMutex_);
     ConfigValues v = updatePending_ ? pending_ : currentValues();
 #if BCP_MODE_BCP
@@ -517,7 +623,20 @@ void CConfig::handleConfigPost() {
     pending_ = v;
     updatePending_ = true;
 
-    configServer->sendHeader("Location", "/?saved=1");
+    String target = "/?saved=1";
+    String password = configServer->arg("newpass");
+    String repeated = configServer->arg("newpass2");
+    if (configServer->hasArg("nopass")) {
+        setPassword("");
+    } else if (password.length() > 0 || repeated.length() > 0) {
+        if (password == repeated) {
+            setPassword(password);
+            startSession();  // this browser stays logged in
+        } else {
+            target = "/?mismatch=1";
+        }
+    }
+    configServer->sendHeader("Location", target);
     configServer->send(303);
 }
 
@@ -545,6 +664,10 @@ bool CConfig::applyConfigUpdate() {
 
 #if BCP_FEATURE_WIFIMGR
 void CConfig::handleWifiDelete() {
+    if (!isAuthorized()) {
+        configServer->send(401, "text/plain", "Not logged in");
+        return;
+    }
     if (!configServer->hasArg("ssid")) {
         configServer->send(400, "text/plain", "Missing ssid parameter");
         return;
@@ -560,6 +683,10 @@ void CConfig::handleWifiDelete() {
 }
 
 void CConfig::handleWifiDeleteAll() {
+    if (!isAuthorized()) {
+        configServer->send(401, "text/plain", "Not logged in");
+        return;
+    }
     CONFIG_DEBUG("Request to delete ALL stored WiFi networks");
     if (WifiMgr.eraseStoredNetworks()) {
         configServer->send(200, "text/plain", "All deleted");

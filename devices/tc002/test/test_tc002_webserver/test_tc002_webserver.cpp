@@ -98,6 +98,21 @@ void test_form_body_is_read() {
 }
 
 // Bytes arriving one by one keep every single wait short, but the whole request has a limit
+void test_request_headers_are_read() {
+    WebServer server(TEST_PORT);
+    String cookie, missing = "unset";
+    server.on("/", HTTP_GET, [&]() {
+        cookie = server.header("Cookie");
+        missing = server.header("Authorization");
+        server.send(204);
+    });
+    server.begin();
+    Sender sender = {"GET / HTTP/1.1\r\nHost: x\r\ncookie:  a=1; b=2\r\nX-Last: y\r\n\r\n", 1000, 0, ""};
+    serveOne(server, sender);
+    TEST_ASSERT_EQUAL_STRING("a=1; b=2", cookie.c_str());
+    TEST_ASSERT_EQUAL_STRING("", missing.c_str());
+}
+
 void test_slow_client_does_not_hold_up_the_server() {
     WebServer server(TEST_PORT);
     int calls = 0;
@@ -127,6 +142,7 @@ int main() {
     UNITY_BEGIN();
     RUN_TEST(test_normal_request_is_answered);
     RUN_TEST(test_form_body_is_read);
+    RUN_TEST(test_request_headers_are_read);
     RUN_TEST(test_slow_client_does_not_hold_up_the_server);
     RUN_TEST(test_too_large_request_gets_413);
     return UNITY_END();
