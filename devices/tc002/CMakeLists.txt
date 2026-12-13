@@ -158,4 +158,8 @@ if(BCP_TESTS)
     add_executable(test_tc002_overlay test/test_tc002_overlay/test_tc002_overlay.cpp daemon/overlay.cpp)
     target_link_libraries(test_tc002_overlay PRIVATE core unity)
     add_test(NAME test_tc002_overlay COMMAND test_tc002_overlay)
+
+    # not a test itself: reference output for tools/tc002_awtrix_test.py
+    add_executable(awtrix_oracle test/awtrix/oracle.cpp daemon/screen.cpp)
+    target_link_libraries(awtrix_oracle PRIVATE gfx core)
 endif()

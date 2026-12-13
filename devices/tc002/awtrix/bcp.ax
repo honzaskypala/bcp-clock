@@ -1,0 +1,945 @@
+# BCP Clock for the Ulanzi TC002 running AWTRIX NG: the round countdown of a tournament on
+# Best Coast Pairings, an offline countdown and a chess clock. An AWTRIX NG script (Berry), the
+# counterpart of bcpd, the native app for the stock firmware; installed by the TC002 installer.
+# (c) 2025 Honza Skýpala
+# WTFPL license applies
+#
+# @name    BCP Clock
+# @desc    Round countdown from Best Coast Pairings, offline countdown, chess clock. Hold the knob to use the buttons.
+# @author  Honza Skýpala
+# @version dev
+# @display 52x16
+# @config  event   text "Event"                     hint="Event ID or event URL" group="BCP tournament"
+# @config  yellow  text "Yellow from (m:ss)"        default="10:00" group="Thresholds"
+# @config  red     text "Red from (m:ss)"           default="0:00" group="Thresholds"
+# @config  beep    bool "Acoustic signals"          default=true group="Thresholds"
+# @config  offline text "Round (h:mm:ss)"           default="1:00:00" group="Offline countdown"
+# @config  chess   text "Round, both players"       default="1:00:00" group="Chess clock"
+# @config  stay    bool "Stay on screen"            default=true help="Do not move on to the next app while BCP Clock is shown"
+
+import json
+import string
+
+# ---- Constants ----
+
+var API = "https://newprod-api.bestcoastpairings.com"
+var DEVICE_URL = "http://127.0.0.1/api/v1/device"    # the clock itself, for its address
+
+var REFRESH_MS = 60000            # BCP data refresh
+var REQUEST_GIVE_UP_MS = 45000    # a request without an answer counts as failed
+var MODE_NAME_MS = 5000
+var SETTINGS_MS = 60000    # how long the address of the settings is shown after the middle button
+var ALERT_PHASE_MS = 5000         # alert icons alternate with the content
+var BLINK_MS = 1000               # indicators on, then off
+var ICON_AFTER_FAILURES = 4
+var BATTERY_LOW = 28              # percent: blinking indicator
+var BATTERY_CRITICAL = 16         # percent: battery icon
+var BATTERY_HYSTERESIS = 2
+
+var MODE_BCP = 0, MODE_OFFLINE = 1, MODE_CHESS = 2
+var MODE_NAMES = ["BCP mode", "Offline", "Chess clock"]
+
+var READY = 0, RUNNING = 1, PAUSED = 2
+var ID_UNKNOWN = 0, ID_VALID = 1, ID_INVALID = 2
+
+var WHITE = 0xFFFFFF, BLACK = 0x000000, RED = 0xFF0000, YELLOW = 0xFFFF00
+var GREEN = 0x008000, MAGENTA = 0xFF00FF, BLUE = 0x00BFFF, GRAY = 0x141414
+var ENTERED_COLOR = 0x006000
+
+# ---- Countdown glyphs ----
+# [width, xOffset, yOffset, advance, rows...], a row is a bit mask with the leftmost pixel in the
+# highest bit. Taken from devices/tc002/daemon/f7x12.h and fonts.h (checked by the tests).
+
+var F7X12 = {
+    "-": [5, 0, -7, 6, 0x1F, 0x1F],
+    "/": [7, 0, -12, 8, 0x63, 0x63, 0x36, 0x36, 0x1C, 0x1C, 0x1C, 0x1C, 0x36, 0x36, 0x63, 0x63],
+    "0": [7, 0, -12, 8, 0x3E, 0x7F, 0x63, 0x63, 0x63, 0x63, 0x63, 0x63, 0x63, 0x63, 0x7F, 0x3E],
+    "1": [7, 0, -12, 8, 0x0C, 0x1C, 0x3C, 0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x0C, 0x3F, 0x3F],
+    "2": [7, 0, -12, 8, 0x3E, 0x7F, 0x63, 0x03, 0x03, 0x07, 0x1E, 0x38, 0x70, 0x60, 0x7F, 0x7F],
+    "3": [7, 0, -12, 8, 0x3E, 0x7F, 0x63, 0x03, 0x03, 0x1E, 0x1E, 0x03, 0x03, 0x63, 0x7F, 0x3E],
+    "4": [7, 0, -12, 8, 0x63, 0x63, 0x63, 0x63, 0x63, 0x7F, 0x7F, 0x03, 0x03, 0x03, 0x03, 0x03],
+    "5": [7, 0, -12, 8, 0x7F, 0x7F, 0x60, 0x60, 0x7E, 0x7F, 0x03, 0x03, 0x03, 0x63, 0x7F, 0x3E],
+    "6": [7, 0, -12, 8, 0x3E, 0x7F, 0x63, 0x60, 0x60, 0x7E, 0x7F, 0x63, 0x63, 0x63, 0x7F, 0x3E],
+    "7": [7, 0, -12, 8, 0x7F, 0x7F, 0x03, 0x03, 0x06, 0x0C, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18],
+    "8": [7, 0, -12, 8, 0x3E, 0x7F, 0x63, 0x63, 0x63, 0x3E, 0x3E, 0x63, 0x63, 0x63, 0x7F, 0x3E],
+    "9": [7, 0, -12, 8, 0x3E, 0x7F, 0x63, 0x63, 0x63, 0x7F, 0x3F, 0x03, 0x03, 0x63, 0x7F, 0x3E],
+    ":": [2, 1, -9, 5, 0x03, 0x03, 0x00, 0x00, 0x03, 0x03],
+}
+# h:mm:ss: 1 px around the colon instead of 2
+var NARROW_COLON = [2, 0, -9, 3, 0x03, 0x03, 0x00, 0x00, 0x03, 0x03]
+
+# hh:mm:ss: 4x6 stretched to double height
+var F4X6 = {
+    "-": [3, 0, -3, 4, 0x07],
+    "/": [4, 0, -6, 5, 0x09, 0x09, 0x06, 0x06, 0x09, 0x09],
+    "0": [4, 0, -6, 5, 0x06, 0x09, 0x09, 0x09, 0x09, 0x06],
+    "1": [3, 1, -6, 5, 0x02, 0x06, 0x02, 0x02, 0x02, 0x07],
+    "2": [4, 0, -6, 5, 0x06, 0x09, 0x01, 0x02, 0x04, 0x0F],
+    "3": [4, 0, -6, 5, 0x06, 0x09, 0x02, 0x01, 0x09, 0x06],
+    "4": [4, 0, -6, 5, 0x09, 0x09, 0x0F, 0x01, 0x01, 0x01],
+    "5": [4, 0, -6, 5, 0x0F, 0x08, 0x0E, 0x01, 0x01, 0x0E],
+    "6": [4, 0, -6, 5, 0x07, 0x08, 0x0E, 0x09, 0x09, 0x06],
+    "7": [4, 0, -6, 5, 0x0F, 0x01, 0x01, 0x01, 0x01, 0x01],
+    "8": [4, 0, -6, 5, 0x06, 0x09, 0x06, 0x09, 0x09, 0x06],
+    "9": [4, 0, -6, 5, 0x06, 0x09, 0x07, 0x01, 0x01, 0x01],
+    ":": [1, 1, -4, 4, 0x01, 0x00, 0x01],
+}
+
+# ---- Alert icons (as devices/tc002/daemon/overlay.cpp) ----
+
+var BATTERY_ICON = [
+    "",
+    "",
+    "...WWWWWWWWWWWWWWWWWWWWWW",
+    "..W......................W",
+    "..W.RRR..................W",
+    "..W.RRR..................WWW...R......RRR..R...R",
+    "..W.RRR..................WWW...R.....R...R.R...R",
+    "..W.RRR..................WWW...R.....R...R.R...R",
+    "..W.RRR..................WWW...R.....R...R.R.R.R",
+    "..W.RRR..................WWW...R.....R...R.R.R.R",
+    "..W.RRR..................WWW...R.....R...R.RR.RR",
+    "..W.RRR..................W.....RRRRR..RRR..R...R",
+    "..W......................W",
+    "...WWWWWWWWWWWWWWWWWWWWWW",
+]
+var BCP_ICON = [
+    "",
+    "",
+    "...............................MMMMMM",
+    ".............MMMMMM...........MMMMMMMM",
+    "............MMMMMMMM..........MMMMMMMM",
+    "............MMMMMMMMMMMMM........MMMMM",
+    "............MMMMMMMMMMMMM........MMMMM",
+    "...MMMMMMMMMMMMMMMMM..........MMMMMMMMMMMMMMMMMMM",
+    "...MMMMMMMMMMMMMMMMM..........MMMMMMMMMMMMMMMMMMM",
+    "............MMMMMMMMMMMMM........MMMMM",
+    "............MMMMMMMMMMMMM........MMMMM",
+    "............MMMMMMMM..........MMMMMMMM",
+    ".............MMMMMM...........MMMMMMMM",
+    "...............................MMMMMM",
+]
+
+# ---- Texts and times ----
+
+def trim(s)
+    var from = 0, to = size(s) - 1
+    while from <= to && (s[from] == " " || s[from] == "\t" || s[from] == "\r" || s[from] == "\n") from += 1 end
+    while to >= from && (s[to] == " " || s[to] == "\t" || s[to] == "\r" || s[to] == "\n") to -= 1 end
+    return from > to ? "" : s[from..to]
+end
+
+# Leading digits of a text as a number, 0 if there are none (as Arduino toInt())
+def to_int(s)
+    s = trim(s)
+    var n = 0, i = 0, sign = 1
+    if size(s) > 0 && (s[0] == "-" || s[0] == "+")
+        if s[0] == "-" sign = -1 end
+        i = 1
+    end
+    while i < size(s)
+        var digit = string.find("0123456789", s[i])
+        if digit < 0 break end
+        n = n * 10 + digit
+        i += 1
+    end
+    return sign * n
+end
+
+# "m", "m:ss" or "h:mm:ss" (dots as colons) to seconds; a single number is minutes
+def time_to_seconds(s)
+    s = trim(string.tr(str(s), ".", ":"))
+    var sign = 1
+    if size(s) > 0 && s[0] == "-"
+        sign = -1
+        s = size(s) > 1 ? s[1..] : ""
+    end
+    var parts = string.split(s, ":")
+    if size(parts) == 1 return sign * to_int(s) * 60 end
+    if size(parts) == 2 return sign * (to_int(parts[0]) * 60 + to_int(parts[1])) end
+    return sign * (to_int(parts[0]) * 3600 + to_int(parts[1]) * 60 + to_int(parts[2]))
+end
+
+# Event ID from an ID or an event URL (".../event/<id>[/?#...]")
+def parse_event_id(s)
+    s = str(s)
+    var at = string.find(s, "event/")
+    if at >= 0
+        var id = ""
+        var i = at + 6
+        while i < size(s) && s[i] != "?" && s[i] != "#" && s[i] != "/"
+            id += s[i]
+            i += 1
+        end
+        s = id
+    end
+    return trim(s)
+end
+
+def is_event_id_valid(id)
+    if size(id) == 0 return false end
+    var allowed = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"
+    for i : 0 .. size(id) - 1
+        if string.find(allowed, id[i]) < 0 return false end
+    end
+    return true
+end
+
+# "YYYY-MM-DDTHH:MM:SSZ" to seconds since 1970, nil if it is not a date and time
+def iso_to_epoch(s)
+    if type(s) != "string" || size(s) < 19 return nil end
+    if s[4] != "-" || s[7] != "-" || s[10] != "T" || s[13] != ":" || s[16] != ":" return nil end
+    var parts = [s[0..3], s[5..6], s[8..9], s[11..12], s[14..15], s[17..18]]
+    var v = []
+    for part : parts
+        for i : 0 .. size(part) - 1
+            if string.find("0123456789", part[i]) < 0 return nil end
+        end
+        v.push(to_int(part))
+    end
+    var y = v[0], m = v[1], d = v[2]
+    if m < 1 || m > 12 || d < 1 || d > 31 return nil end
+    if m <= 2 y -= 1 end
+    var era = y / 400
+    var yoe = y - era * 400
+    var doy = (153 * (m > 2 ? m - 3 : m + 9) + 2) / 5 + d - 1
+    var doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+    var days = era * 146097 + doe - 719468
+    return days * 86400 + v[3] * 3600 + v[4] * 60 + v[5]
+end
+
+# Seconds since 1970 UTC, nil until the clock knows the time
+def now_s()
+    var ms = epoch_ms()
+    return ms < 0 ? nil : ms / 1000
+end
+
+# ---- Countdown (as lib/core/countdown) ----
+
+# Returns [text, color]; remaining above the length is the time to the round start when start_phase
+def format_countdown(remaining, length, paused, yellow, red, blink_on, start_phase, ready)
+    var dont_display_hours = length <= 3600
+    var color
+    if paused
+        color = blink_on ? MAGENTA : BLACK
+    elif ready
+        color = WHITE
+    elif remaining <= red
+        color = RED
+    elif remaining <= yellow
+        color = YELLOW
+    elif start_phase && (remaining > length || (remaining == length && length <= 3600))
+        color = GREEN
+        remaining -= length
+        dont_display_hours = remaining < 3600 && length <= 3600
+    else
+        color = WHITE
+    end
+
+    var two_digit_hours = length >= 36000 || remaining >= 36000
+    var sign = remaining < 0 ? "-" : ""
+    var t = remaining < 0 ? -remaining : remaining
+    var text_value
+    if dont_display_hours
+        if remaining < -3599
+            text_value = "-//://"    # '/' is drawn as X
+        else
+            text_value = sign + string.format("%02d:%02d", t / 60, t % 60)
+        end
+    elif remaining < -35999
+        text_value = "-/://://"
+    elif two_digit_hours && remaining >= 0
+        text_value = string.format("%02d:%02d:%02d", t / 3600, (t % 3600) / 60, t % 60)
+    else
+        text_value = sign + string.format("%d:%02d:%02d", t / 3600, (t % 3600) / 60, t % 60)
+    end
+    return [text_value, color]
+end
+
+# Lit runs of a countdown text as rectangles [x, y, w, h]
+def glyph_rects(text_value, font, sx, sy, narrow, x, baseline)
+    var rects = []
+    for i : 0 .. size(text_value) - 1
+        var c = text_value[i]
+        var g = narrow && c == ":" ? NARROW_COLON : font[c]
+        var w = g[0]
+        var row_count = size(g) - 4
+        for r : 0 .. row_count - 1
+            var bits = g[4 + r]
+            var col = 0
+            while col < w
+                if bits & (1 << (w - 1 - col))
+                    var run = col
+                    while run < w && (bits & (1 << (w - 1 - run))) run += 1 end
+                    rects.push([x + (g[1] + col) * sx, baseline + (g[2] + r) * sy, (run - col) * sx, sy])
+                    col = run
+                else
+                    col += 1
+                end
+            end
+        end
+        x += g[3] * sx
+    end
+    return rects
+end
+
+# Rectangles [x, y, w, h] of a countdown text centred on the display, and its left edge and width.
+# centre_vertically: no round indicator, the digits go to the middle of the height.
+def layout_countdown(text_value, centre_vertically)
+    var colons = 0
+    for i : 0 .. size(text_value) - 1
+        if text_value[i] == ":" colons += 1 end
+    end
+    # [font, x scale, y scale, narrow colon, colons allowed]: the first that fits the width
+    var fonts = [[F7X12, 1, 1, false, 1], [F7X12, 1, 1, true, 2], [F4X6, 1, 2, false, 2]]
+    var font, sx, sy, narrow, width_px, min_x, min_y, max_y
+    for f : fonts
+        if colons > f[4] continue end
+        font = f[0]
+        sx = f[1]
+        sy = f[2]
+        narrow = f[3]
+        var pen = 0, max_x = 0
+        min_x = nil
+        min_y = 100
+        max_y = -100
+        for i : 0 .. size(text_value) - 1
+            var c = text_value[i]
+            var g = narrow && c == ":" ? NARROW_COLON : font[c]
+            var left = pen + g[1] * sx, top = g[2] * sy
+            var right = left + g[0] * sx, bottom = top + (size(g) - 4) * sy
+            if min_x == nil || left < min_x min_x = left end
+            if right > max_x max_x = right end
+            if top < min_y min_y = top end
+            if bottom > max_y max_y = bottom end
+            pen += g[3] * sx
+        end
+        width_px = max_x - min_x
+        if width_px <= 52 break end
+    end
+
+    var height_px = max_y - min_y
+    var baseline = 12
+    if centre_vertically baseline = (16 - height_px) / 2 - min_y end
+    var x = (52 - width_px) / 2 - min_x
+    return {"x": x, "min_x": min_x, "width": width_px,
+            "rects": glyph_rects(text_value, font, sx, sy, narrow, x, baseline)}
+end
+
+# Bottom rows: one short line or dot per round (as layoutRoundIndicator, centred for 52 px).
+# Returns [x, active] pairs.
+def layout_round_indicator(current, total)
+    var w = 52
+    var pixels = []
+    if total <= 0 return pixels end
+    if total < w / 2
+        var line_width = w / total
+        var offsets = {3: 2, 5: 2, 14: 2, 7: 3, 9: 3, 13: 3, 12: 4, 11: 5}
+        var offset = offsets.find(total, 1)
+        for i : 0 .. total - 1
+            var j = 0
+            while j < line_width - 1
+                var x = i * line_width + offset + j
+                if x >= 0 && x < w pixels.push([x, i == current - 1]) end
+                j += 1
+            end
+        end
+    else
+        var t = total <= w ? total : w
+        var with_gaps = total <= w - 2
+        var gaps = 0
+        if with_gaps
+            if current - 1 >= 0 && current - 1 < t gaps += 1 end
+            if current >= 0 && current < t gaps += 1 end
+        end
+        var start = (w - (t + gaps)) / 2
+        for i : 0 .. t - 1
+            if with_gaps && (i == current - 1 || i == current) start += 1 end
+            var x = start + i
+            if x >= 0 && x < w pixels.push([x, i == current - 1]) end
+        end
+    end
+    if size(pixels) == 0 return pixels end
+    var first = pixels[0][0], last = pixels[size(pixels) - 1][0]
+    var shift = (w - (last - first + 1)) / 2 - first
+    for p : pixels p[0] += shift end
+    return pixels
+end
+
+# Threshold crossing between two redraws: nil, "yellow" or "red" (red wins)
+def detect_crossing(previous, remaining, yellow, red)
+    if previous > red && remaining <= red return "red" end
+    if previous > yellow && remaining <= yellow return "yellow" end
+    return nil
+end
+
+# One 2 s signal for yellow, three of them 1 s apart for red
+var SIGNALS = {"yellow": "y:d=1,o=6,b=120:a", "red": "r:d=1,o=6,b=120:a,2p,a,2p,a"}
+
+# ---- Timers (as lib/core/manualtimer and chessclock) ----
+# A timer is [state, end (seconds since 1970), remaining]
+
+def timer_new(length) return [READY, 0, length] end
+
+def timer_remaining(t, now) return t[0] == RUNNING ? t[1] - now : t[2] end
+
+def timer_start(t, now)
+    if t[0] == RUNNING return false end
+    t[1] = now + t[2]
+    t[0] = RUNNING
+    return true
+end
+
+def timer_pause(t, now)
+    if t[0] != RUNNING return false end
+    t[2] = t[1] - now
+    t[0] = PAUSED
+    return true
+end
+
+def is_timer(t)
+    return isinstance(t, list) && size(t) == 3 && type(t[0]) == "int" && type(t[1]) == "int" && type(t[2]) == "int"
+end
+
+# ---- The app ----
+
+class BcpClock
+    var entered, mode, name_until, knob_long, settings_until
+    var event_id, id_state, event_name, started, ended, rounds, current_round
+    var timer_length, end_epoch, paused, paused_remaining
+    var last_fetch, fetching, fetch_at, fetch_seq, failures
+    var offline, chess, chess_active
+    var previous, battery_level, battery_read
+    var layout_key, layout, round_key, round_pixels
+    var address, address_at
+    var icon_rects
+
+    def init()
+        self.entered = false
+        self.knob_long = false
+        self.name_until = 0
+        self.settings_until = 0
+        self.mode = store.get("mode", MODE_BCP)
+        if self.mode != MODE_OFFLINE && self.mode != MODE_CHESS self.mode = MODE_BCP end
+        self.previous = [nil, nil]
+        self.battery_level = 0
+        self.layout_key = nil
+        self.round_key = nil
+        self.icon_rects = {}
+        self.address = nil
+        self.fetch_seq = 0
+        self.reset_event(parse_event_id(store.get("event", "")))
+        self.load_offline()
+        self.load_chess()
+    end
+
+    # ---- Settings ----
+
+    def yellow_threshold() return time_to_seconds(store.get("yellow", "10:00")) end
+    def red_threshold() return time_to_seconds(store.get("red", "0:00")) end
+
+    def offline_length()
+        var n = time_to_seconds(store.get("offline", "1:00:00"))
+        return n > 0 ? n : 3600
+    end
+
+    def player_length()
+        var n = time_to_seconds(store.get("chess", "1:00:00"))
+        return (n > 1 ? n : 3600) / 2
+    end
+
+    # ---- Saved state ----
+
+    def load_offline()
+        var t = store.get("offlineTimer")
+        var length = self.offline_length()
+        # a countdown not started yet takes over a changed length, a running or paused one keeps its own
+        self.offline = is_timer(t) && t[0] != READY ? t : timer_new(length)
+    end
+
+    def save_offline()
+        store.set("offlineTimer", self.offline)
+    end
+
+    def load_chess()
+        var s = store.get("chessClock")
+        if isinstance(s, list) && size(s) == 3 && (s[0] == 0 || s[0] == 1) && is_timer(s[1]) && is_timer(s[2])
+            self.chess_active = s[0]
+            self.chess = [s[1], s[2]]
+        else
+            self.reset_chess()
+        end
+    end
+
+    def reset_chess()
+        var length = self.player_length()
+        self.chess = [timer_new(length), timer_new(length)]
+        self.chess_active = -1
+    end
+
+    def save_chess()
+        store.set("chessClock", [self.chess_active, self.chess[0], self.chess[1]])
+    end
+
+    # ---- BCP data ----
+
+    def reset_event(id)
+        self.event_id = id
+        self.id_state = is_event_id_valid(id) ? ID_UNKNOWN : ID_INVALID
+        self.event_name = ""
+        self.started = false
+        self.ended = false
+        self.rounds = 0
+        self.current_round = 0
+        self.clear_timer()
+        self.last_fetch = nil
+        self.fetching = false
+        self.failures = 0
+    end
+
+    def clear_timer()
+        self.timer_length = 0
+        self.end_epoch = 0
+        self.paused = false
+        self.paused_remaining = 0
+    end
+
+    def request(path, on_answer)
+        self.fetch_at = now_ms()
+        var seq = self.fetch_seq
+        http.get(API + path, def (body, status)
+            if seq == self.fetch_seq on_answer(body, status) end
+        end, {"headers": {"client-id": "web-app"}, "cap": 65536})
+    end
+
+    # Starts a refresh: the event, then the timer of the current round
+    def refresh()
+        if !is_event_id_valid(self.event_id) return end
+        self.fetch_seq += 1
+        self.fetching = true
+        self.last_fetch = now_ms()
+        self.request("/v2/events/" + self.event_id, def (body, status) self.on_overview(body, status) end)
+    end
+
+    def on_overview(body, status)
+        if status == 404
+            self.id_state = ID_INVALID
+            self.finish_refresh(true)
+            return
+        end
+        var doc = status == 200 && body != nil ? json.load(body) : nil
+        if !isinstance(doc, map) || !isinstance(doc.find("status"), map)
+            self.finish_refresh(false)
+            return
+        end
+        var s = doc["status"]
+        var past_round = self.current_round
+        self.id_state = ID_VALID
+        self.event_name = type(doc.find("name")) == "string" ? doc["name"] : ""
+        self.started = s.find("started") == true
+        self.ended = s.find("ended") == true
+        self.rounds = num(s.find("numberOfRounds"), 0)
+        self.current_round = num(s.find("currentRound"), 0)
+        if self.current_round != past_round self.clear_timer() end
+        if self.started && !self.ended
+            self.request("/v1/events/" + self.event_id + "/timer?round=" + str(self.current_round),
+                         def (timer_body, timer_status) self.on_timer(timer_body, timer_status) end)
+        else
+            self.finish_refresh(true)
+        end
+    end
+
+    def on_timer(body, status)
+        if status == 404
+            self.clear_timer()
+        elif status == 200 && body != nil
+            var doc = json.load(body)
+            if isinstance(doc, map)
+                if type(doc.find("timerLength")) != "int"
+                    self.clear_timer()    # {} = round without timer
+                else
+                    var start_epoch = iso_to_epoch(doc.find("startTime"))
+                    var end_epoch = iso_to_epoch(doc.find("endTime"))
+                    if start_epoch != nil && end_epoch != nil
+                        self.timer_length = doc["timerLength"]
+                        self.end_epoch = end_epoch
+                        self.paused = doc.find("timerPaused") == true
+                        self.paused_remaining = self.paused ? num(doc.find("pausedTimeRemaining"), 0) : 0
+                    end
+                end
+            end
+        end
+        # other errors keep the last timer
+        self.finish_refresh(true)
+    end
+
+    def finish_refresh(ok)
+        self.fetching = false
+        self.failures = ok ? 0 : self.failures + 1
+    end
+
+    def is_refresh_due()
+        if self.fetching
+            if now_ms() - self.fetch_at < REQUEST_GIVE_UP_MS return false end
+            self.fetch_seq += 1    # a late answer of the old request is ignored
+            self.finish_refresh(false)
+        end
+        return self.last_fetch == nil || now_ms() - self.last_fetch >= REFRESH_MS
+    end
+
+    # ---- Address of the settings ----
+
+    def request_address()
+        self.address_at = now_ms()
+        http.get(DEVICE_URL, def (body, status)
+            var doc = status == 200 && body != nil ? json.load(body) : nil
+            if isinstance(doc, map) && type(doc.find("ipAddress")) == "string"
+                self.address = "http://" + doc["ipAddress"]
+            end
+        end, {"cap": 8192})
+    end
+
+    def settings_place()
+        return self.address == nil ? "the web page of the clock" : self.address
+    end
+
+    # ---- What is shown ----
+
+    # "settings", "config", "invalid", "splash", "name", "round" or "countdown"
+    def screen()
+        if now_ms() < self.settings_until return "settings" end
+        if self.mode != MODE_BCP return now_s() == nil ? "splash" : "countdown" end
+        if size(self.event_id) == 0 return "config" end
+        if self.id_state == ID_INVALID return "invalid" end
+        if self.id_state == ID_UNKNOWN return "splash" end
+        if !self.started || self.ended return "name" end
+        if self.timer_length == 0 return "round" end
+        return now_s() == nil ? "splash" : "countdown"
+    end
+
+    # The countdown shown: {"timers": [[remaining, phase, length], ...], "active", "yellow", "red",
+    # "start_phase", "round", "rounds"}; phase "running", "paused", "ready" or "waiting"
+    def countdown(now)
+        var c = {"active": -1, "yellow": self.yellow_threshold(), "red": self.red_threshold(),
+                 "start_phase": false, "round": 0, "rounds": 0}
+        if self.mode == MODE_BCP
+            c["start_phase"] = true
+            c["round"] = self.current_round
+            c["rounds"] = self.rounds
+            var remaining = self.paused ? self.paused_remaining : self.end_epoch - now
+            c["timers"] = [[remaining, self.paused ? "paused" : "running", self.timer_length]]
+        elif self.mode == MODE_OFFLINE
+            var t = self.offline
+            var phase = t[0] == RUNNING ? "running" : (t[0] == PAUSED ? "paused" : "ready")
+            c["timers"] = [[timer_remaining(t, now), phase, self.offline_length()]]
+        else
+            var length = self.player_length()
+            var timers = []
+            for i : 0 .. 1
+                var t = self.chess[i]
+                var phase = "ready"
+                if t[0] == RUNNING phase = "running"
+                elif t[0] == PAUSED phase = i == self.chess_active ? "paused" : "waiting"
+                end
+                timers.push([timer_remaining(t, now), phase, length])
+            end
+            c["timers"] = timers
+            c["active"] = self.chess_active
+            c["yellow"] = c["yellow"] / 2    # the thresholds are set for the whole round
+            c["red"] = c["red"] / 2
+        end
+        return c
+    end
+
+    # ---- Signals and battery ----
+
+    def check_signals()
+        if self.screen() != "countdown"
+            self.previous = [nil, nil]
+            return
+        end
+        var c = self.countdown(now_s())
+        var signal = nil
+        for i : 0 .. size(c["timers"]) - 1
+            var t = c["timers"][i]
+            if t[1] == "ready"
+                self.previous[i] = nil    # starting does not beep
+                continue
+            end
+            if self.previous[i] != nil
+                var crossed = detect_crossing(self.previous[i], t[0], c["yellow"], c["red"])
+                if crossed != nil signal = crossed end
+            end
+            self.previous[i] = t[0]
+        end
+        if signal != nil && store.get("beep", true) && sound.can("rtttl")
+            sound.play({"rtttl": SIGNALS[signal]})
+        end
+    end
+
+    # 0 = ok, 1 = low, 2 = critical; a level is left only a little above its threshold
+    def update_battery()
+        var percent = sensor.battery()
+        if percent == nil
+            self.battery_level = 0
+            return
+        end
+        var level = percent <= BATTERY_CRITICAL ? 2 : (percent <= BATTERY_LOW ? 1 : 0)
+        if level < self.battery_level
+            var threshold = self.battery_level == 2 ? BATTERY_CRITICAL : BATTERY_LOW
+            if percent <= threshold + BATTERY_HYSTERESIS return end
+        end
+        self.battery_level = level
+    end
+
+    # ---- Hooks ----
+
+    def loop()
+        if self.mode == MODE_BCP && self.is_refresh_due() self.refresh() end
+        self.check_signals()
+        var shown = self.screen()
+        if (shown == "settings" || shown == "config" || shown == "invalid") && (self.address_at == nil || now_ms() - self.address_at >= REFRESH_MS)
+            self.request_address()
+        end
+        if self.battery_read == nil || now_ms() - self.battery_read >= 10000
+            self.battery_read = now_ms()
+            self.update_battery()
+        end
+    end
+
+    def on_show()
+        if store.get("stay", true) rotation.pause() end    # any move by the user ends the pause
+    end
+
+    def on_hide()
+        self.entered = false
+        self.settings_until = 0
+        self.name_until = 0
+    end
+
+    def on_knob(event)
+        if event == "press"
+            self.knob_long = false
+        elif event == "long"
+            self.knob_long = true
+            self.entered = !self.entered
+            self.settings_until = 0
+            if self.entered && store.get("stay", true) rotation.pause() end
+        elif event == "release"
+            if !self.knob_long && self.entered self.next_mode() end
+        else
+            return false    # turning keeps the brightness and volume control of the clock
+        end
+        return true
+    end
+
+    # The buttons belong to the app only while it is entered; else they move to other apps
+    def on_button_event(button, event)
+        if !self.entered return false end
+        if button == "select"
+            if event == "release" self.on_app_button("mid") end    # holding it opens the AWTRIX menu
+        elif event == "press"
+            self.on_app_button(button)
+        end
+        return true
+    end
+
+    def next_mode()
+        self.settings_until = 0
+        self.mode = (self.mode + 1) % 3
+        store.set("mode", self.mode)
+        self.name_until = now_ms() + MODE_NAME_MS
+        self.previous = [nil, nil]
+        if self.mode == MODE_BCP
+            self.last_fetch = nil    # refresh now
+            self.failures = 0
+        end
+    end
+
+    def on_app_button(button)
+        self.name_until = 0
+        var now = now_s()
+        if self.mode == MODE_BCP
+            if button == "right" && !self.fetching self.refresh() end
+            if button == "mid" self.toggle_settings() end
+        elif now == nil
+            return
+        elif self.mode == MODE_OFFLINE
+            self.on_offline_button(button, now)
+        else
+            self.on_chess_button(button, now)
+        end
+    end
+
+    # Shows the address of the settings, or goes back from it
+    def toggle_settings()
+        if now_ms() < self.settings_until
+            self.settings_until = 0
+            return
+        end
+        self.settings_until = now_ms() + SETTINGS_MS
+        if self.address == nil self.request_address() end
+    end
+
+    def on_offline_button(button, now)
+        var t = self.offline
+        var length = self.offline_length()
+        if button == "right"
+            if !timer_start(t, now) return end
+        elif button == "mid"
+            if !timer_pause(t, now) return end
+        elif t[0] == RUNNING || (t[0] == READY && t[2] == length)
+            return
+        else
+            self.offline = timer_new(length)
+        end
+        self.save_offline()
+    end
+
+    # Right starts the player at the left, left the one at the right, as pressing the clock on one's side
+    def on_chess_button(button, now)
+        if button == "mid"
+            if self.chess_active < 0 return end
+            if !timer_pause(self.chess[self.chess_active], now) self.reset_chess() end
+        else
+            var player = button == "right" ? 0 : 1
+            if self.chess_active == player && self.chess[player][0] == RUNNING return end
+            if self.chess_active >= 0 timer_pause(self.chess[self.chess_active], now) end
+            timer_start(self.chess[player], now)
+            self.chess_active = player
+        end
+        self.save_chess()
+    end
+
+    # ---- Drawing ----
+
+    def draw_text_centred(text_value, color, baseline)
+        var x = (width() - text_ink_width(text_value)) / 2
+        text(x < 0 ? 0 : x, baseline, text_value, color)
+    end
+
+    def scroll_line(text_value, color)
+        scroll_text(0, 10, width(), text_value, color, {"mode": "loop", "speed": 50, "gap": 16})
+    end
+
+    def draw_countdown()
+        var now = now_s()
+        var c = self.countdown(now)
+        var shown = c["active"] >= 0 ? c["active"] : 0
+        var t = c["timers"][shown]
+        var view = format_countdown(t[0], t[2], t[1] == "paused", c["yellow"], c["red"], now % 2 == 1,
+                                    c["start_phase"], t[1] == "ready")
+        var centre = c["rounds"] <= 0
+        var key = view[0] + (centre ? "c" : "")
+        if key != self.layout_key
+            self.layout_key = key
+            self.layout = layout_countdown(view[0], centre)
+        end
+
+        # chess clock: a blue bar at the side of the player on turn; a time touching it moves away
+        var shift = 0
+        var bar = -1
+        if size(c["timers"]) > 1 && c["active"] >= 0
+            bar = c["active"] == 0 ? 0 : width() - 1
+            var left = self.layout["x"] + self.layout["min_x"]
+            if bar == 0 && left <= 0 shift = 1 - left end
+            if bar > 0 && left + self.layout["width"] > bar shift = bar - (left + self.layout["width"]) end
+        end
+
+        var color = view[1]
+        if color != BLACK
+            for r : self.layout["rects"]
+                rect_fill(r[0] + shift, r[1], r[2], r[3], color)
+            end
+        end
+        if bar >= 0 rect_fill(bar, 0, 1, height(), BLUE) end
+
+        if c["rounds"] > 0
+            var round_id = str(c["round"]) + "/" + str(c["rounds"])
+            if round_id != self.round_key
+                self.round_key = round_id
+                self.round_pixels = layout_round_indicator(c["round"], c["rounds"])
+            end
+            for p : self.round_pixels
+                rect_fill(p[0], 14, 1, 2, p[1] ? BLUE : GRAY)
+            end
+        end
+    end
+
+    def draw_icon(name, rows, color_of)
+        var rects = self.icon_rects.find(name)
+        if rects == nil
+            rects = []
+            for y : 0 .. size(rows) - 1
+                var row = rows[y]
+                var x = 0
+                while x < size(row)
+                    var c = row[x]
+                    var run = x + 1
+                    while run < size(row) && row[run] == c run += 1 end
+                    if c != "." rects.push([x, y, run - x, color_of[c]]) end
+                    x = run
+                end
+            end
+            self.icon_rects[name] = rects
+        end
+        for r : rects rect_fill(r[0], r[1], r[2], 1, r[3]) end
+    end
+
+    def draw()
+        clear()
+        var t = now_ms()
+        if t < self.name_until
+            self.draw_text_centred(MODE_NAMES[self.mode], WHITE, 10)
+            return
+        end
+
+        var icons = []
+        if self.battery_level == 2 icons.push("battery") end
+        var bcp_problem = self.mode == MODE_BCP && self.failures > 0
+        if bcp_problem && self.failures >= ICON_AFTER_FAILURES icons.push("bcp") end
+        var phase = size(icons) > 0 ? (t / ALERT_PHASE_MS) % (size(icons) + 1) : 0
+        if phase > 0
+            if icons[phase - 1] == "battery"
+                self.draw_icon("battery", BATTERY_ICON, {"W": WHITE, "R": RED})
+            else
+                self.draw_icon("bcp", BCP_ICON, {"M": MAGENTA})
+            end
+            return
+        end
+
+        var shown = self.screen()
+        if shown == "countdown"
+            self.draw_countdown()
+        elif shown == "name"
+            font("large")
+            self.scroll_line(self.event_name, WHITE)
+        elif shown == "round"
+            font("large")
+            self.draw_text_centred("Round " + str(self.current_round), WHITE, 10)
+        elif shown == "splash"
+            self.draw_text_centred("BCP Clock", WHITE, 10)
+        elif shown == "settings"
+            self.scroll_line("Settings at " + self.settings_place() + " - Apps, BCP Clock", WHITE)
+        elif shown == "config"
+            self.scroll_line("Set the event at " + self.settings_place() + " - Apps, BCP Clock", WHITE)
+        else
+            self.scroll_line("Invalid event ID - check it at " + self.settings_place() + " - Apps, BCP Clock", RED)
+        end
+
+        # indicators in the left column: low battery, BCP not answering; then the badge of entered
+        var lit = (t / BLINK_MS) % 2 == 0
+        var row = 0
+        if self.battery_level > 0
+            if lit pixel(0, row, RED) end
+            row += 1
+        end
+        if bcp_problem
+            if lit pixel(0, row, MAGENTA) end
+            row += 1
+        end
+        if self.entered pixel(0, row, ENTERED_COLOR) end
+    end
+end
+
+return BcpClock()

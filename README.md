@@ -40,7 +40,7 @@ table or next to the judges' desk and nobody has to check their phone.
 | Device | Display | How BCP Clock runs | Status |
 |---|---|---|---|
 | **Ulanzi TC001** | 32×8 pixels | Replaces the original firmware; installed from the web browser | Released |
-| **Ulanzi TC002** | 52×16 pixels | An extra app named **BCP** next to the clock's own apps, which all keep working; installed over WiFi by a small program for the computer | In development, not released yet |
+| **Ulanzi TC002** | 52×16 pixels | An extra app named **BCP** next to the clock's own apps, which all keep working; installed over WiFi by a small program for the computer. Works with both the original firmware and the alternative firmware [AWTRIX NG](#ulanzi-tc002-awtrix-ng-1); the installer detects which one the clock runs. | In development, not released yet |
 
 Both clocks are easy to buy, e.g. on Amazon ([TC001](https://www.amazon.com/s?k=Ulanzi+TC001),
 [TC002](https://www.amazon.com/s?k=Ulanzi+TC002)) or AliExpress
@@ -66,6 +66,11 @@ Clock runs as a program next to the original firmware and shows its display as o
 > The TC002 version is not released yet; its installer comes with the first release that includes it. This
 > README describes how the TC002 version is installed and used, so you know what to expect before you buy a
 > TC002 for BCP Clock.
+
+If your TC002 runs [AWTRIX NG](https://github.com/Blueforcer/awtrix-ng) instead of the original firmware, BCP
+Clock is an app of AWTRIX NG and some things differ: see the *TC002 (AWTRIX NG)* chapters of
+[Controls](#ulanzi-tc002-awtrix-ng), [Installation](#ulanzi-tc002-awtrix-ng-1), [First setup](#ulanzi-tc002-awtrix-ng-2)
+and [Configuration](#ulanzi-tc002-awtrix-ng-3).
 
 ## Features
 
@@ -211,7 +216,7 @@ the last data. The LEDs of these warnings are stacked from the top; the green LE
 
 <img src="docs/img/buttons-tc001.jpg" alt="Top of the TC001 with the left, middle and right buttons labelled" width="800">
 
-### Ulanzi TC002
+### Ulanzi TC002 (original firmware)
 
 The TC002 has a red **knob** (turn it, or push it like a button) and three buttons on top: **−**, **middle**
 and **+**.
@@ -258,6 +263,20 @@ on the TC001, the middle button never switches the mode.
 | − | – | Stopped: resets the countdown to the configured length | Starts the time of the right player (blue bar on the right) |
 | Middle (short) | – | Running: pauses the countdown | Running: pauses. Paused: resets both players |
 | Middle, hold for 1 second | Opens the configuration page for 5 minutes and scrolls its address | Same | Same |
+
+### Ulanzi TC002 (AWTRIX NG)
+
+While BCP Clock is shown, **hold the knob** for about half a second to enter it: a green dot lights in the top-left
+corner and the buttons belong to BCP Clock. Hold the knob again to leave; the buttons then move between the apps
+of AWTRIX NG, as usual. Turning the knob always belongs to AWTRIX NG. Inside BCP Clock, a **short knob press
+switches the mode**: BCP mode → offline mode → chess clock.
+
+| Button (inside BCP Clock) | BCP mode | Offline mode | Chess clock |
+|---|---|---|---|
+| + | Refreshes the data from BCP immediately | Starts or resumes the countdown | Starts the time of the left player |
+| − | – | Stopped: resets the countdown | Starts the time of the right player |
+| Middle (short) | Shows the [address of the settings](#ulanzi-tc002-awtrix-ng-2) | Pauses the countdown | Running: pauses. Paused: resets both players |
+| Middle, hold | Menu of AWTRIX NG | Same | Same |
 
 ## Installation
 
@@ -312,7 +331,7 @@ Each [release](https://github.com/honzaskypala/bcp-clock/releases) contains the 
 `bcp-clock-<version>.bin` for flashing with other tools, at offset `0x0`
 (e.g. `esptool.py write_flash 0x0 bcp-clock-1.0.0.bin`). It erases the stored WiFi networks and settings.
 
-### Ulanzi TC002
+### Ulanzi TC002 (original firmware)
 
 The TC002 keeps its own firmware. A small program for the computer, the TC002 installer, adds BCP Clock to it over
 WiFi. No cable and no other software are needed.
@@ -362,6 +381,28 @@ which starts BCP Clock next to the user interface, and copies the program `bcpd`
 It writes `res` through the clock's own update function, the same way the clock installs Ulanzi's updates, and
 it refuses to touch a clock whose `res` it does not recognise. It talks to the clock over adb on port 5555,
 which the clock's firmware keeps open on the WiFi. Details: [docs/tc002.md](docs/tc002.md).
+
+### Ulanzi TC002 (AWTRIX NG)
+
+On a TC002 that runs [AWTRIX NG](https://github.com/Blueforcer/awtrix-ng), BCP Clock is an app of AWTRIX NG. It
+has the same three [modes](#modes) and shows the countdown the same way. Tested with AWTRIX NG 1.3.0.
+
+#### You need
+
+- AWTRIX NG on the clock, connected to your WiFi; BCP Clock does not install it.
+- A computer with macOS, Windows or Linux in the same WiFi network.
+
+#### Install
+
+Run the same [TC002 installer](#ulanzi-tc002-original-firmware-1) as for the original firmware (download and start
+it as described there): it recognises which of the two the clock runs. Choose **Install or update**. It copies the
+app over WiFi in a few seconds; nothing is flashed and no cable is needed. If the web page of AWTRIX NG has a
+login, the installer asks for it. Continue with the [first setup](#ulanzi-tc002-awtrix-ng-2).
+
+#### Update and uninstall
+
+To update BCP Clock, run the installer again and choose Install; the settings are kept. **Uninstall** removes the
+app and its settings.
 
 ### Build from source
 
@@ -423,7 +464,7 @@ sh tools/tc002_deploy.sh <IP of the clock>                                      
 6. **Paste the event** (the URL of the event page in BCP, or just its ID) and press Save.
 7. The clock shows the event name, the round, or the countdown, depending on the state of the event.
 
-### Ulanzi TC002
+### Ulanzi TC002 (original firmware)
 
 1. Connect the TC002 to your WiFi with the Ulanzi app, as described in its manual; BCP Clock uses the
    clock's own WiFi connection.
@@ -436,6 +477,24 @@ sh tools/tc002_deploy.sh <IP of the clock>                                      
 
 While no event is set, or the event is invalid, the page stays open and the display repeats
 `Invalid event ID` and the address.
+
+### Ulanzi TC002 (AWTRIX NG)
+
+The settings are part of the web page of AWTRIX NG: open `http://<IP of the clock>` from a device in the same
+network, choose **Apps** and the gear next to **BCP Clock**. Paste the event (the URL of the event page in BCP,
+or just its ID) and press **Save**.
+
+To find the address of the clock, any of these shows it on the display:
+
+- **In BCP mode, press the middle button briefly.** The address scrolls for a minute; press the button again to
+  go back to the countdown earlier. The buttons have to belong to BCP Clock first: hold the knob until the green
+  dot appears (see [Controls](#ulanzi-tc002-awtrix-ng)).
+- **From any app, hold the middle button** to open the menu of AWTRIX NG, choose **Scripts**, then **BCP Clock
+  settings** (a short press of the middle button confirms each).
+- While no event is set, or the event is invalid, BCP mode shows the address by itself.
+
+If you switched on the web login of AWTRIX NG, the clock cannot tell BCP Clock its address; look it up in your
+router.
 
 ## Configuration
 
@@ -466,6 +525,24 @@ setup portal.
 
 All settings survive reboots and updates: the TC001 stores them in the ESP32's non-volatile memory, the TC002
 in the data partition of the clock.
+
+### Ulanzi TC002 (AWTRIX NG)
+
+The settings above are those of the TC001 and of the TC002 with its original firmware. On AWTRIX NG they are in
+the web page of AWTRIX NG (**Apps**, the gear next to **BCP Clock**), there is no configuration page on port 8080,
+and saving restarts the app:
+
+| Setting | Description | Default |
+|---|---|---|
+| Event | BCP event URL or event ID | empty |
+| Yellow from, Red from | Remaining time below which the countdown turns yellow or red, `m:ss` | `10:00`, `0:00` |
+| Acoustic signals | Beep when the countdown reaches a threshold | on |
+| Offline countdown: Round | Length of the offline mode countdown, `h:mm:ss` or `m:ss` | `1:00:00` |
+| Chess clock: Round, both players | Length of the whole round (each player gets half) | `1:00:00` |
+| Stay on screen | AWTRIX NG does not move on to its next app while BCP Clock is shown | on |
+
+Brightness, volume, WiFi and the time are settings of AWTRIX NG, which also looks after the network itself: BCP
+Clock shows no warning of a missing WiFi connection there.
 
 ## How it works
 

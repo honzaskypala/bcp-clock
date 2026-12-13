@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the TC002 installer for macOS, Windows and Linux with bcpd and the bootstrap library inside
+# Builds the TC002 installer for macOS, Windows and Linux with bcpd, the bootstrap library and the AWTRIX NG app inside
 # (c) 2025 Honza Skýpala
 # WTFPL license applies
 #
@@ -19,7 +19,7 @@ NAME=bcp-clock-tc002-installer
 for tool in cmake ninja zig python3 go zip; do
     command -v $tool >/dev/null || { echo "missing tool: $tool" >&2; exit 1; }
 done
-cleanup() { rm -f "$PAYLOAD/bcpd" "$PAYLOAD/libbcpboot.so"; }
+cleanup() { rm -f "$PAYLOAD/bcpd" "$PAYLOAD/libbcpboot.so" "$PAYLOAD/bcp.ax" "$PAYLOAD/bcp-config.ax"; }
 trap cleanup EXIT
 
 echo "== bcpd $VERSION"
@@ -28,6 +28,7 @@ cmake -S "$REPO/devices/tc002" -B "$BUILD" -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake
 cmake --build "$BUILD" --target bcpd
 cp "$BUILD/bcpd" "$PAYLOAD/bcpd"
 sh "$REPO/tools/tc002_build_boot.sh" "$PAYLOAD/libbcpboot.so" "$BUILD/boot"
+cp "$REPO/devices/tc002/awtrix/bcp.ax" "$REPO/devices/tc002/awtrix/bcp-config.ax" "$PAYLOAD/"
 
 echo "== installer tests"
 (cd "$REPO/tools/tc002-installer" && go test ./...)

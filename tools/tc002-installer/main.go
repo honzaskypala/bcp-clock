@@ -2,9 +2,10 @@
 // (c) 2025 Honza Skýpala
 // WTFPL license applies
 
-// Command tc002-installer installs BCP Clock on a Ulanzi TC002 over the local network (adb over WiFi):
-// it adds the bootstrap library to the clock's res partition through the stock firmware's upgrade path
-// and copies the bcpd daemon to /data/bcp. See docs/tc002.md and docs/tc002-install.md.
+// Command tc002-installer installs BCP Clock on a Ulanzi TC002 over the local network. On a clock with the
+// stock firmware (adb over WiFi) it adds the bootstrap library to the res partition through the stock
+// upgrade path and copies the bcpd daemon to /data/bcp. On a clock with AWTRIX NG it uploads the BCP Clock
+// app over the HTTP API of AWTRIX NG. See docs/tc002.md and docs/tc002-install.md.
 package main
 
 import (
@@ -21,6 +22,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/honzaskypala/bcp-clock/tools/tc002-installer/internal/awtrix"
 	"github.com/honzaskypala/bcp-clock/tools/tc002-installer/internal/clock"
 	"github.com/honzaskypala/bcp-clock/tools/tc002-installer/internal/discover"
 	"github.com/honzaskypala/bcp-clock/tools/tc002-installer/internal/res"
@@ -134,11 +136,7 @@ func chooseClock(ip string) (string, error) {
 		return "", err
 	}
 	for i, f := range found {
-		fw := f.Firmware
-		if fw == "" {
-			fw = "unknown"
-		}
-		fmt.Printf("  %d) %s  (firmware %s)\n", i+1, f.IP, fw)
+		fmt.Printf("  %d) %s  (%s)\n", i+1, f.IP, describe(f))
 	}
 	switch {
 	case len(found) == 0:
@@ -159,6 +157,19 @@ func chooseClock(ip string) (string, error) {
 		return "", errors.New("no clock chosen")
 	}
 	return ip, nil
+}
+
+// describe says which firmware a found clock runs.
+func describe(f discover.Found) string {
+	switch {
+	case f.Awtrix && f.Firmware == "":
+		return "AWTRIX NG with a web login"
+	case f.Awtrix:
+		return "AWTRIX NG " + f.Firmware
+	case f.Firmware == "":
+		return "firmware unknown"
+	}
+	return "firmware " + f.Firmware
 }
 
 func checkFirmware(ip string) error {
@@ -209,10 +220,24 @@ func run(ip string, dryRun bool) error {
 		return err
 	}
 
+	scripts, err := awtrixScripts()
+	if err != nil {
+		return err
+	}
+
 	if ip, err = chooseClock(ip); err != nil {
 		return err
 	}
 	fmt.Printf("\nConnecting to %s...\n", ip)
+	// which firmware the clock runs decides how BCP Clock is installed
+	a := awtrix.New(ip, awtrixTimeout)
+	device, err := awtrixDevice(a)
+	if err == nil {
+		return runAwtrix(a, ip, device, scripts, dryRun)
+	}
+	if !errors.Is(err, awtrix.ErrNotAwtrix) {
+		return err
+	}
 	if err := checkFirmware(ip); err != nil {
 		return err
 	}

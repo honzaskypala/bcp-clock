@@ -12,7 +12,8 @@
 Requirements: stock firmware and its apps stay, BCP Clock is an extra app; everything runs on the clock (no NAS/PC). Device available since 2026-12 (firmware 2.0.4).
 - [ ] TC002: colours tuned for the TC002 panel (now the TC001 values); higher-resolution fonts
 - [ ] TC002: recovery test (reset key / zkdaemon recovery reflash the older `res`)
-- [ ] TC002: AWTRIX NG test on the device (overwrites `res` and the bootstrap; ask first)
+- [ ] TC002: battery reading with the MCU firmware installed by AWTRIX NG (AWTRIX NG app and stock version)
+- [ ] TC002: `hh:mm:ss` countdown is drawn in F4x6 stretched to 1x2: F3x5 2x is 54 px wide, never fits (the comment in `screen.cpp` says 46 px)
 
 ## GFX related
 - [ ] add negative chars to the font, eg. 🅽
@@ -35,6 +36,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] [AWTRIX] BCP Clock for AWTRIX NG: Berry app `devices/tc002/awtrix/bcp.ax` (BCP countdown, offline countdown, chess clock, same frames as `bcpd`), tests `tools/tc002_awtrix_test.py` (behaviour, and texts and frames against the native code through `awtrix_oracle`); one installer for both firmwares: it recognises AWTRIX NG and installs, updates or removes the app over HTTP; docs/tc002.md "BCP Clock on AWTRIX NG". Tested with AWTRIX NG 1.3.0 in Docker and on our unit (tests, install, knob and offline buttons)
 - [x] [TC002] [Installer] [Bugfix] A `res` written by our squashfs writer was refused by the AWTRIX NG installer (superblock flags); confirmed with that installer on our unit
 - [x] [Bugfix] wifimgr dev log: closing quote added
 - [x] [Bugfix] config: yellow/red read with the type they are stored with, no NVS type-mismatch errors in the boot log

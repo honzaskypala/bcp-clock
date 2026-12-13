@@ -1,9 +1,10 @@
-// Finds TC002 clocks on the local network: every host of the local subnets with adb (port 5555) open
+// Finds TC002 clocks on the local network: every host of the local subnets that runs the stock firmware
+// with adb (port 5555) open, or AWTRIX NG (HTTP)
 // (c) 2025 Honza Skýpala
 // WTFPL license applies
 
-// Package discover scans the local IPv4 subnets for hosts with an open adb port and keeps those whose
-// adbd says it is a TC002.
+// Package discover scans the local IPv4 subnets and keeps the hosts that are a TC002: AWTRIX NG says so
+// over HTTP, a clock with the stock firmware in the banner of its adbd.
 package discover
 
 import (
@@ -16,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/honzaskypala/bcp-clock/tools/tc002-installer/internal/awtrix"
 	"github.com/honzaskypala/bcp-clock/tools/tc002-installer/internal/clock"
 )
 
@@ -23,6 +25,7 @@ const (
 	maxHosts    = 1024 // larger subnets: only the /24 around our own address
 	parallel    = 128
 	dialTimeout = 700 * time.Millisecond
+	httpTimeout = 3 * time.Second // of a host with port 80 open
 )
 
 // ErrNoRoute means every connection failed with "no route to host": on macOS the usual cause is a
@@ -88,7 +91,8 @@ func hostsOf(n *net.IPNet) []net.IP {
 // Found is a TC002 found on the network.
 type Found struct {
 	IP       string
-	Firmware string // empty if the HTTP API did not answer
+	Firmware string // empty if the HTTP API did not answer, or AWTRIX NG asks for a login
+	Awtrix   bool   // runs AWTRIX NG; behind a web login it may also be another AWTRIX NG device
 }
 
 // Scan probes the hosts and returns the TC002 clocks among them, sorted by address. progress, if not
@@ -107,12 +111,14 @@ func Scan(hosts []net.IP, progress func(done, total int)) ([]Found, error) {
 		go func() {
 			defer wg.Done()
 			for ip := range jobs {
+				f := probeAwtrix(ip.String())
 				conn, err := net.DialTimeout("tcp", net.JoinHostPort(ip.String(), "5555"), dialTimeout)
 				isNoRoute := errors.Is(err, syscall.EHOSTUNREACH)
-				var f *Found
 				if err == nil {
 					conn.Close()
-					f = probe(ip.String())
+					if f == nil {
+						f = probe(ip.String())
+					}
 				}
 				mu.Lock()
 				done++
@@ -152,4 +158,21 @@ func probe(ip string) *Found {
 	k.Close()
 	fw, _ := clock.Firmware(ip)
 	return &Found{IP: ip, Firmware: strings.TrimSpace(fw)}
+}
+
+// probeAwtrix returns the host if it is a TC002 with AWTRIX NG, or an AWTRIX NG that asks for its login.
+func probeAwtrix(ip string) *Found {
+	conn, err := net.DialTimeout("tcp", net.JoinHostPort(ip, "80"), dialTimeout)
+	if err != nil {
+		return nil
+	}
+	conn.Close()
+	d, err := awtrix.New(ip, httpTimeout).Device()
+	switch {
+	case errors.Is(err, awtrix.ErrLogin):
+		return &Found{IP: ip, Awtrix: true}
+	case err == nil && d.BoardType == awtrix.BoardTC002:
+		return &Found{IP: ip, Firmware: d.Version, Awtrix: true}
+	}
+	return nil
 }

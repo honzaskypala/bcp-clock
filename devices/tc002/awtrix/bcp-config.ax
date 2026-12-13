@@ -1,0 +1,43 @@
+# Entry "BCP-config" of the AWTRIX NG menu (hold the middle button): shows where the settings of BCP Clock
+# are (bcp.ax); installed with it by the TC002 installer
+# (c) 2025 Honza Skýpala
+# WTFPL license applies
+#
+# @name    BCP Clock settings
+# @desc    Shows the web address of the settings of BCP Clock
+# @author  Honza Skýpala
+# @version dev
+# @display 52x16
+# @ondemand
+
+import json
+
+var SHOWN_MS = 60000    # then the clock goes back to its apps
+
+class BcpConfig
+    var address, since
+
+    def init()
+        self.since = now_ms()
+        http.get("http://127.0.0.1/api/v1/device", def (body, status)
+            var doc = status == 200 && body != nil ? json.load(body) : nil
+            if isinstance(doc, map) && type(doc.find("ipAddress")) == "string"
+                self.address = "http://" + doc["ipAddress"]
+            end
+        end, {"cap": 8192})
+    end
+
+    def loop()
+        if now_ms() - self.since >= SHOWN_MS rotation.close() end
+    end
+
+    def draw()
+        clear()
+        font("large")
+        var place = self.address == nil ? "the web page of the clock" : self.address
+        scroll_text(0, 10, width(), "BCP settings: " + place + " - Apps, BCP Clock", 0xFFFFFF,
+                    {"mode": "loop", "speed": 50, "gap": 16})
+    end
+end
+
+return BcpConfig()
