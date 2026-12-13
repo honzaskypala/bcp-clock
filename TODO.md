@@ -10,10 +10,9 @@
 
 ## TC002 support (see docs/tc002.md)
 Requirements: stock firmware and its apps stay, BCP Clock is an extra app; everything runs on the clock (no NAS/PC). Device available since 2026-12 (firmware 2.0.4).
-- [ ] TC002: colours tuned for the TC002 panel (now the TC001 values); higher-resolution fonts
 - [ ] TC002: recovery test (reset key / zkdaemon recovery reflash the older `res`)
-- [ ] TC002: battery reading with the MCU firmware installed by AWTRIX NG (AWTRIX NG app and stock version)
-- [ ] TC002: `hh:mm:ss` countdown is drawn in F4x6 stretched to 1x2: F3x5 2x is 54 px wide, never fits (the comment in `screen.cpp` says 46 px)
+- [ ] TC002: battery reading in the AWTRIX NG app (MCU firmware installed by AWTRIX NG)
+- [ ] TC002: `hh:mm:ss` countdown is drawn in F4x6 stretched to 1x2: F3x5 2x is 54 px wide, never fits
 
 ## GFX related
 - [ ] add negative chars to the font, eg. 🅽
@@ -34,6 +33,8 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [TC002] Colours checked on the TC002 panel and higher-resolution fonts: own F7x12 and F4x6Text; all colours kept as on the TC001 except the alert amber
+- [x] [TC002] Battery reading in the stock version with the MCU firmware installed by AWTRIX NG works (`bcpd` log on our unit, 2026-12-13: 86 %); thresholds not re-checked with that firmware
 - [x] [Config] [WiFi] [Feature] Checkbox "Connect to unknown open WiFi networks" (TC001), default off: the clock connects only to stored networks
 - [x] [Config] [Feature] Optional password of the config page (TC001, TC002 with the stock firmware): login page, salted SHA-256 hash stored, session cookie; a forgotten password is removed by reinstalling
 - [x] [TC002] [AWTRIX] BCP Clock for AWTRIX NG: Berry app `devices/tc002/awtrix/bcp.ax` (BCP countdown, offline countdown, chess clock, same frames as `bcpd`), tests `tools/tc002_awtrix_test.py` (behaviour, and texts and frames against the native code through `awtrix_oracle`); one installer for both firmwares: it recognises AWTRIX NG and installs, updates or removes the app over HTTP; docs/tc002.md "BCP Clock on AWTRIX NG". Tested with AWTRIX NG 1.3.0 in Docker and on our unit (tests, install, knob and offline buttons)

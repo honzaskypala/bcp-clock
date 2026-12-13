@@ -31,7 +31,7 @@ static const int ROUND_INDICATOR_ROWS = 2;
 static const unsigned long MODE_NAME_MS = 5000;      // a mode name that fits the display is shown this long
 
 // Countdown fonts, the first one allowed for the number of colons whose text fits the width wins: mm:ss in F7x12,
-// h:mm:ss in F7x12 with a narrow colon, hh:mm:ss in F3x5 2x with a narrow colon (46 px), else F4x6 stretched to 1x2
+// h:mm:ss in F7x12 with a narrow colon, hh:mm:ss in F4x6 stretched to 1x2 (F3x5 2x with a narrow colon is 54 px)
 struct CountdownFont {
     const GFXfont* font;
     uint8_t scaleX, scaleY;
