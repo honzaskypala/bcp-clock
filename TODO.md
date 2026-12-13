@@ -30,6 +30,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [General] [Docs] README: the battery runtime note covers both clocks (TC002 about 5 h at full brightness)
 - [x] [TC002] Emoji of the AWTRIX NG app checked on the real clock (2026-12-13, AWTRIX NG 1.3.0, our unit)
 - [x] [TC002] Recovery test with the reset key (2026-12-13, our unit): `/data` wiped, the clock comes back, Ulanzi Studio sets up WiFi and updates to 2.0.4, adb over WiFi still works, the installer installs BCP Clock again
 - [x] [General] [Bug] Release workflow: the TC002 installer build failed with a relative output directory (as the workflow passes it); found by a dry run before v1.2.0

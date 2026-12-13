@@ -47,15 +47,16 @@ Both clocks are easy to buy, e.g. on Amazon ([TC001](https://www.amazon.com/s?k=
 ([TC001](https://www.aliexpress.com/w/wholesale-Ulanzi-TC001.html),
 [TC002](https://www.aliexpress.com/w/wholesale-Ulanzi-TC002.html)).
 
+> [!NOTE]
+> With a countdown on the display, the built-in battery lasts about 2 to 4 hours on the TC001, depending on the
+> display brightness, and about 5 hours on the TC002 at full brightness (longer at a lower one). For all-day
+> tournaments, connect the clock to a power bank or a USB power adapter.
+
 ### Ulanzi TC001
 
 ESP32-WROOM, 32×8 WS2812 LED matrix, three buttons, RTC, battery. No soldering or opening of the case is
 required; the firmware is flashed over USB-C. Detailed hardware documentation is available at
 [rroels/ulanzi_tc001_hardware](https://github.com/rroels/ulanzi_tc001_hardware).
-
-> [!NOTE]
-> The built-in battery lasts about 2 to 4 hours with a countdown on the display, depending on the display
-> brightness. For all-day tournaments, connect the clock to a power bank or a USB power adapter.
 
 ### Ulanzi TC002
 
@@ -193,12 +194,13 @@ The countdown uses a font 12 pixels high, `mm:ss` as well as `h:mm:ss`. In BCP m
 the two bottom rows; without it (offline mode, chess clock) the countdown sits in the middle of the display.
 The event name and `Round N` use a larger font than on the TC001, readable from a distance.
 
-Low battery: about 30 minutes before the clock switches off the top-left LED blinks red; about 10 minutes before
-the display alternates every 5 seconds between the normal content and an empty battery
-icon with a red "LOW"; plug in the USB cable. Connection problems are shown as
-on the TC001 (amber or magenta LED, after about 4 minutes the WiFi or plug icon, drawn for the finer display), but
-the TC002 does not reboot: its WiFi belongs to the clock's own firmware. Meanwhile the countdown keeps running from
-the last data. The LEDs of these warnings are stacked from the top; the green LED of an entered app sits below them.
+Low battery: about 30 minutes before the clock switches off the top-left LED blinks red; about 10 minutes before the
+display alternates every 5 seconds between the normal content and an empty battery icon with a red "LOW"; plug in
+the USB cable. A full battery lasts about 5 hours with a countdown on the display at full brightness. Connection
+problems are shown as on the TC001 (amber or magenta LED, after about 4 minutes the WiFi or plug icon, drawn for the
+finer display), but the TC002 does not reboot: its WiFi belongs to the clock's own firmware. Meanwhile the countdown
+keeps running from the last data. The LEDs of these warnings are stacked from the top; the green LED of an entered
+app sits below them.
 
 ## Controls
 
