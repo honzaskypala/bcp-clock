@@ -12,6 +12,10 @@ set -eu
 VERSION=$1
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${2:-$REPO/.pio/tc002/installer}
+case $OUT in
+    /*) ;;
+    *) OUT=$PWD/$OUT ;; # the build and archive steps below change the directory
+esac
 BUILD=$REPO/.pio/tc002/release
 PAYLOAD=$REPO/tools/tc002-installer/payload
 NAME=bcp-clock-tc002-installer

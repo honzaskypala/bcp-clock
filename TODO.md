@@ -31,6 +31,7 @@ Requirements: stock firmware and its apps stay, BCP Clock is an extra app; every
 ## General
 
 ## Done
+- [x] [General] [Bug] Release workflow: the TC002 installer build failed with a relative output directory (as the workflow passes it); found by a dry run before v1.2.0
 - [x] [GFX] [Feature] Colour emoji in tournament names (`BCP_FEATURE_EMOJI`; TC001, TC002, AWTRIX NG): the emoji found in the names of BCP tournaments, a basic set and the flags of the countries; docs/emoji.md
 - [x] [TC002] Colours checked on the TC002 panel and higher-resolution fonts: own F7x12 and F4x6Text; all colours kept as on the TC001 except the alert amber
 - [x] [TC002] Battery reading in the stock version with the MCU firmware installed by AWTRIX NG works (`bcpd` log on our unit, 2026-12-13: 86 %); thresholds not re-checked with that firmware
