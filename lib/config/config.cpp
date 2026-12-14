@@ -414,7 +414,9 @@ static const char CONFIG_PAGE_CSS[] =
     "label[for=red]{color:red}"
     ".row.threshold{margin:4px 0}"
     ".row.check{gap:8px}"
-    ".row.check label{flex:0 1 auto}"
+    ".row.check{flex-wrap:nowrap;align-items:center}"
+    ".row.check input{flex:0 0 auto;margin:0}"
+    ".row.check label{flex:1 1 0;min-width:0}"
     ".input-wrapper{position:relative;flex:1 1 auto}"
 #if BCP_FEATURE_BRIGHTNESS
     "input[type=range]{flex:1 1 auto}"
